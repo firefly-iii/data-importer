@@ -4,15 +4,30 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## v2.3.6 - 2026-10-18
 
+> [!WARNING]
+> Some changes in this release may lead to duplicate transactions. This is caused by changes in the data handling routines. This is unfortunate, but a result of new insights, changed APIs and other minor fixes. My apologies for any inconvenience. I try to avoid these kinds of changes, but it can't always be helped.
+
 <!-- summary: In this release some small but important bugs were fixed for Enable Banking and Akahu -->
 
 ### Fixed
 - [PR 1431](https://github.com/firefly-iii/data-importer/pull/1431) (Add "akahu" to flow enum in v3 config schema) created by @Void4506
+- [PR 1469](https://github.com/firefly-iii/data-importer/pull/1431) (Request the longest Enable Banking consent the bank allows ) created by @VladAdGad
+- #12719
 - [Issue 12840](https://github.com/firefly-iii/firefly-iii/issues/12840) (Evidence pack: Enable Banking BBAN-only feeds never match own accounts) reported by @VladAdGad
 - [Issue 12896](https://github.com/firefly-iii/firefly-iii/issues/12896) (Unable to load a downloaded configuration file with data source Akahu) reported by @Void4506
 - [Issue 12926](https://github.com/firefly-iii/firefly-iii/issues/12926) (SimpleFIN conversion fails when account IDs contain only digits due to PHP array-key coercion - small change with solution (AI helped)) reported by @Grish-Lon
 - [Issue 12974](https://github.com/firefly-iii/firefly-iii/issues/12974) (SimpleFIN import converts accounts that are not in the configuration.) reported by @bandlaw12
 - [Issue 13031](https://github.com/firefly-iii/firefly-iii/issues/13031) (Importer crashes with SimpleFIN) reported by @JVorbeck
+- #13111
+- #13115
+- #13122
+- #13127
+- #13156
+- #13180
+- #13194
+- #13270
+- #13224
+- #13223
 
 ### Added
 
