@@ -12,22 +12,22 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 - [PR 1431](https://github.com/firefly-iii/data-importer/pull/1431) (Add "akahu" to flow enum in v3 config schema) created by @Void4506
 - [PR 1469](https://github.com/firefly-iii/data-importer/pull/1431) (Request the longest Enable Banking consent the bank allows ) created by @VladAdGad
-- #12719
+- [Issue 12719](https://github.com/firefly-iii/firefly-iii/issues/12719) (CAMT53 no opposing account extracted) reported by @devsmax
 - [Issue 12840](https://github.com/firefly-iii/firefly-iii/issues/12840) (Evidence pack: Enable Banking BBAN-only feeds never match own accounts) reported by @VladAdGad
 - [Issue 12896](https://github.com/firefly-iii/firefly-iii/issues/12896) (Unable to load a downloaded configuration file with data source Akahu) reported by @Void4506
 - [Issue 12926](https://github.com/firefly-iii/firefly-iii/issues/12926) (SimpleFIN conversion fails when account IDs contain only digits due to PHP array-key coercion - small change with solution (AI helped)) reported by @Grish-Lon
 - [Issue 12974](https://github.com/firefly-iii/firefly-iii/issues/12974) (SimpleFIN import converts accounts that are not in the configuration.) reported by @bandlaw12
 - [Issue 13031](https://github.com/firefly-iii/firefly-iii/issues/13031) (Importer crashes with SimpleFIN) reported by @JVorbeck
-- #13111
-- #13115
-- #13122
-- #13127
-- #13156
-- #13180
-- #13194
-- #13270
-- #13224
-- #13223
+- [Issue 13111](https://github.com/firefly-iii/firefly-iii/issues/13111) (Wrong links in Data Importer release page) reported by @konjas
+- [Issue 13115](https://github.com/firefly-iii/firefly-iii/issues/13115) (Enable Banking: rows silently dropped when two accounts at one bank share an entry_reference) reported by @csoghoian
+- [Issue 13122](https://github.com/firefly-iii/firefly-iii/issues/13122) (When no transactions are downloaded from Enable Banking, we get an error) reported by @pvieira84
+- [Issue 13127](https://github.com/firefly-iii/firefly-iii/issues/13127) (CAMT.052 import: Preserve ultimate creditor (UltmtCdtr) for card and payment provider transactions) reported by @hpoperator86
+- [Issue 13156](https://github.com/firefly-iii/firefly-iii/issues/13156) (Data importer - error when using "Drop level-D data, sum and merge") reported by @weloic
+- [Discussion 13180](https://github.com/orgs/firefly-iii/discussions/13180) (Mapping data and refunds from same account) started by @SanderDevCode
+- [Issue 13194](https://github.com/firefly-iii/firefly-iii/issues/13194) (Enable Banking flow: transient API timeout -> HTTP 500 fatal (Call to undefined method GuzzleHttp\Exception\ConnectException::getResponse())) reported by @aitkar
+- [Discussion 13270](https://github.com/orgs/firefly-iii/discussions/13270) (Is there a CSV encoding option?) started by @Exor
+- [Issue 13224](https://github.com/firefly-iii/firefly-iii/issues/13224) (PL Bank Alior fail with 422 error when there is more than 50 records) reported by @VladAdGad
+- [Issue 13223](https://github.com/firefly-iii/firefly-iii/issues/13223) (The closed account asset stops entire bank) reported by @VladAdGad
 
 ### Added
 

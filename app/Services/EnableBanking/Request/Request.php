@@ -100,6 +100,7 @@ abstract class Request
             $httpException             = new ImporterHttpException(sprintf('Enable Banking API error: %s', $e->getMessage()), 0, $e);
             $httpException->statusCode = $statusCode;
             $httpException->json       = $json;
+
             throw $httpException;
         }
 
