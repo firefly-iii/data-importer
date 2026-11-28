@@ -38,8 +38,8 @@ final class PostNewRequisitionRequest extends Request
 {
     private string $agreement;
     private string $bank;
-    private string $reference;
     private string $identifier;
+    private string $reference;
 
     public function __construct(string $url, #[SensitiveParameter] string $token, string $identifier)
     {

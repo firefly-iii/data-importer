@@ -42,9 +42,9 @@ final class ConversionStatus
 
     public array $errors                   = [];
     public array $messages                 = [];
-    private string $status;
-    public array $warnings                 = [];
     public array $rateLimits               = [];
+    public array $warnings                 = [];
+    private string $status;
 
     /**
      * ConversionStatus constructor.
@@ -52,20 +52,6 @@ final class ConversionStatus
     public function __construct()
     {
         $this->status = self::CONVERSION_WAITING;
-    }
-
-    public function getStatus(): string
-    {
-        return $this->status;
-    }
-
-    public function setStatus(string $status): void
-    {
-        Log::debug(sprintf('Set conversion status: "%s"', $status));
-        if (self::CONVERSION_RUNNING === $this->status && self::CONVERSION_WAITING === $status) {
-            throw new ImporterErrorException(sprintf('Cowardly refuse to update conversion status from "%s" to "%s"', $this->status, $status));
-        }
-        $this->status = $status;
     }
 
     /**
@@ -83,17 +69,6 @@ final class ConversionStatus
         return $config;
     }
 
-    public function toArray(): array
-    {
-        return [
-            'status'      => $this->status,
-            'errors'      => $this->errors,
-            'warnings'    => $this->warnings,
-            'messages'    => $this->messages,
-            'rate_limits' => $this->rateLimits,
-        ];
-    }
-
     public function addError(int $index, string $error): void
     {
         $lineNo                 = $index + 1;
@@ -101,13 +76,6 @@ final class ConversionStatus
 
         $this->errors[$index] ??= [];
         $this->errors[$index][] = $error;
-    }
-
-    public function addRateLimit(int $index, string $message): void
-    {
-        Log::error(sprintf('[c] Add rate limit message to index #%d: %s', $index, $message));
-        $this->rateLimits[$index] ??= [];
-        $this->rateLimits[$index][] = $message;
     }
 
     public function addMessage(int $index, string $message): void
@@ -118,11 +86,43 @@ final class ConversionStatus
         $this->messages[$index][] = $message;
     }
 
+    public function addRateLimit(int $index, string $message): void
+    {
+        Log::error(sprintf('[c] Add rate limit message to index #%d: %s', $index, $message));
+        $this->rateLimits[$index] ??= [];
+        $this->rateLimits[$index][] = $message;
+    }
+
     public function addWarning(int $index, string $warning): void
     {
         $lineNo                   = $index + 1;
         Log::debug(sprintf('Add warning on index #%d (line no. %d): %s', $index, $lineNo, $warning));
         $this->warnings[$index] ??= [];
         $this->warnings[$index][] = $warning;
+    }
+
+    public function getStatus(): string
+    {
+        return $this->status;
+    }
+
+    public function setStatus(string $status): void
+    {
+        Log::debug(sprintf('Set conversion status: "%s"', $status));
+        if (self::CONVERSION_RUNNING === $this->status && self::CONVERSION_WAITING === $status) {
+            throw new ImporterErrorException(sprintf('Cowardly refuse to update conversion status from "%s" to "%s"', $this->status, $status));
+        }
+        $this->status = $status;
+    }
+
+    public function toArray(): array
+    {
+        return [
+            'status'      => $this->status,
+            'errors'      => $this->errors,
+            'warnings'    => $this->warnings,
+            'messages'    => $this->messages,
+            'rate_limits' => $this->rateLimits,
+        ];
     }
 }

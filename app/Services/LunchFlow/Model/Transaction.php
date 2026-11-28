@@ -31,12 +31,12 @@ use Carbon\Carbon;
  */
 final class Transaction
 {
-    public string $id;
     public int $account;
     public string $amount;
     public string $currency;
     public Carbon $date;
     public string $description;
+    public string $id;
     public string $merchant;
 
     /**
@@ -95,11 +95,6 @@ final class Transaction
         return $this->description;
     }
 
-    public function getTransactionId(): string
-    {
-        return $this->id;
-    }
-
     /**
      * Return name of the destination account
      */
@@ -123,6 +118,11 @@ final class Transaction
         }
 
         return $this->merchant;
+    }
+
+    public function getTransactionId(): string
+    {
+        return $this->id;
     }
 
     /**

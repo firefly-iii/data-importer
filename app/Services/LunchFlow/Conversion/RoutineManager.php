@@ -39,12 +39,11 @@ use Override;
  */
 final class RoutineManager implements RoutineManagerInterface
 {
-    private GenerateTransactions $transactionGenerator;
-    private TransactionProcessor $transactionProcessor;
-    private ImportJobRepository $repository;
-
     private array $downloaded;
     private ImportJob $importJob;
+    private ImportJobRepository $repository;
+    private GenerateTransactions $transactionGenerator;
+    private TransactionProcessor $transactionProcessor;
 
     public function __construct(ImportJob $importJob)
     {
@@ -58,12 +57,6 @@ final class RoutineManager implements RoutineManagerInterface
         $this->setConfiguration();
     }
 
-    #[Override]
-    public function getServiceAccounts(): array
-    {
-        return $this->transactionProcessor->getAccounts();
-    }
-
     /**
      * @throws ImporterErrorException
      */
@@ -72,6 +65,12 @@ final class RoutineManager implements RoutineManagerInterface
         $this->transactionProcessor->setImportJob($this->importJob);
         // FIXME no need, will be overruled later anyway
         $this->transactionGenerator->setImportJob($this->importJob);
+    }
+
+    #[Override]
+    public function getServiceAccounts(): array
+    {
+        return $this->transactionProcessor->getAccounts();
     }
 
     /**

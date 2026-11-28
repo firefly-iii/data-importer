@@ -53,15 +53,14 @@ final class GenerateTransactions
 
     private array $accounts;
     private Configuration $configuration;
+    private array $expenseAccountNames;
+    private array $expenseAccounts;
     private ImportJob $importJob;
     private array $nordigenAccountInfo;
-    private array $targetAccounts;
-    private array $expenseAccounts;
-    private array $revenueAccounts;
-    private array $targetTypes;
-    private array $expenseAccountNames;
     private array $revenueAccountNames;
-
+    private array $revenueAccounts;
+    private array $targetAccounts;
+    private array $targetTypes;
     private array $userAccounts; // contains ALL information on Firefly III asset accounts and liabilities.
 
     /**
@@ -154,6 +153,11 @@ final class GenerateTransactions
         Log::debug(sprintf('Nordigen: Collected %d target accounts.', count($this->targetAccounts)));
         Log::debug(sprintf('Nordigen: Collected %d expense accounts.', count($this->expenseAccounts)));
         Log::debug(sprintf('Nordigen: Collected %d revenue accounts.', count($this->revenueAccounts)));
+    }
+
+    public function getTargetAccounts(): array
+    {
+        return $this->targetAccounts;
     }
 
     public function getTransactions(array $transactions): array
@@ -426,17 +430,6 @@ final class GenerateTransactions
         return $transaction;
     }
 
-    private function getMappedAccountId(string $name): ?int
-    {
-        $configuration = $this->importJob->getConfiguration();
-        $mapping       = $configuration->getMapping();
-        if (array_key_exists('accounts', $mapping) && array_key_exists($name, $mapping['accounts']) && null !== $mapping['accounts'][$name]) {
-            return (int) $configuration->getMapping()['accounts'][$name];
-        }
-
-        return null;
-    }
-
     //    /**
     //     * FIXME Method "getAccountTypes" does not exist and I'm not sure what it is supposed to do.
     //     *
@@ -510,6 +503,47 @@ final class GenerateTransactions
     //        }
     //    }
 
+    private function isAssetAccount(string $accountType, string $iban): bool
+    {
+        return 'asset' === $accountType && '' !== $iban && array_key_exists($iban, $this->targetAccounts);
+    }
+
+    private function isExpenseOrRevenue(string $accountType, string $iban): bool
+    {
+        return
+            ('revenue' === $accountType || 'expense' === $accountType)
+            && '' !== $iban
+            && (array_key_exists($iban, $this->expenseAccounts) || array_key_exists($iban, $this->revenueAccounts));
+    }
+
+    private function getRevenueOrExpenseName(string $iban, string $accountType): string
+    {
+        if ('revenue' === $accountType) {
+            return $this->revenueAccountNames[$iban];
+        }
+        if ('expense' === $accountType) {
+            return $this->expenseAccountNames[$iban];
+        }
+
+        return sprintf('(unknown %s account)', $accountType);
+    }
+
+    private function ibanIsEmpty(string $iban): bool
+    {
+        return '' === $iban;
+    }
+
+    private function getMappedAccountId(string $name): ?int
+    {
+        $configuration = $this->importJob->getConfiguration();
+        $mapping       = $configuration->getMapping();
+        if (array_key_exists('accounts', $mapping) && array_key_exists($name, $mapping['accounts']) && null !== $mapping['accounts'][$name]) {
+            return (int) $configuration->getMapping()['accounts'][$name];
+        }
+
+        return null;
+    }
+
     /**
      * Handle transaction information when the amount is negative, and this is probably a withdrawal or a transfer.
      *
@@ -566,6 +600,11 @@ final class GenerateTransactions
         ));
 
         return $transaction;
+    }
+
+    public function getUserAccounts(): array
+    {
+        return $this->userAccounts;
     }
 
     public function setImportJob(ImportJob $importJob): void
@@ -628,45 +667,5 @@ final class GenerateTransactions
         ];
 
         return str_replace($search, '', $iban);
-    }
-
-    public function getTargetAccounts(): array
-    {
-        return $this->targetAccounts;
-    }
-
-    public function getUserAccounts(): array
-    {
-        return $this->userAccounts;
-    }
-
-    private function isAssetAccount(string $accountType, string $iban): bool
-    {
-        return 'asset' === $accountType && '' !== $iban && array_key_exists($iban, $this->targetAccounts);
-    }
-
-    private function ibanIsEmpty(string $iban): bool
-    {
-        return '' === $iban;
-    }
-
-    private function isExpenseOrRevenue(string $accountType, string $iban): bool
-    {
-        return
-            ('revenue' === $accountType || 'expense' === $accountType)
-            && '' !== $iban
-            && (array_key_exists($iban, $this->expenseAccounts) || array_key_exists($iban, $this->revenueAccounts));
-    }
-
-    private function getRevenueOrExpenseName(string $iban, string $accountType): string
-    {
-        if ('revenue' === $accountType) {
-            return $this->revenueAccountNames[$iban];
-        }
-        if ('expense' === $accountType) {
-            return $this->expenseAccountNames[$iban];
-        }
-
-        return sprintf('(unknown %s account)', $accountType);
     }
 }

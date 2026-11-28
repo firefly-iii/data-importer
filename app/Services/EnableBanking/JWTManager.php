@@ -38,6 +38,23 @@ final class JWTManager
     private const int TOKEN_EXPIRY_SECONDS = 3600; // 1 hour
 
     /**
+     * Check if we have valid credentials to generate a token
+     */
+    public static function hasValidCredentials(): bool
+    {
+        $res = true;
+
+        try {
+            self::generateToken();
+        } catch (DomainException $e) {
+            Log::error('Could not generate token from app ID and private key.');
+            $res = false;
+        }
+
+        return SecretManager::hasAppIdAvailable() && SecretManager::hasPrivateKeyAvailable() && $res;
+    }
+
+    /**
      * Generate a JWT token for Enable Banking API authentication
      */
     public static function generateToken(): string
@@ -56,22 +73,5 @@ final class JWTManager
         Log::debug('Enable Banking JWT token generated successfully');
 
         return $token;
-    }
-
-    /**
-     * Check if we have valid credentials to generate a token
-     */
-    public static function hasValidCredentials(): bool
-    {
-        $res = true;
-
-        try {
-            self::generateToken();
-        } catch (DomainException $e) {
-            Log::error('Could not generate token from app ID and private key.');
-            $res = false;
-        }
-
-        return SecretManager::hasAppIdAvailable() && SecretManager::hasPrivateKeyAvailable() && $res;
     }
 }

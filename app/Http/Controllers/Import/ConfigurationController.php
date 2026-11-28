@@ -171,6 +171,29 @@ final class ConfigurationController extends Controller
         ));
     }
 
+    private function redirectToNextstep(ImportJob $importJob): string
+    {
+        $importJob->setState('is_configured');
+        $this->repository->saveToDisk($importJob);
+
+        // at this moment the config should be valid and saved.
+        // file import ONLY needs roles before it is complete. After completion, can go to overview.
+        if ('file' === $importJob->getFlow()) {
+            Log::debug('Redirect to roles because flow is file.');
+
+            return route('configure-roles.index', [$importJob->identifier]);
+        }
+
+        // simplefin and others are now complete.
+        $importJob->setState('configured_and_roles_defined');
+        $this->repository->saveToDisk($importJob);
+
+        // can now redirect to conversion, because that will be the next step.
+        Log::debug('Redirect to conversion because flow is not file.');
+
+        return route('data-conversion.index', [$importJob->identifier]);
+    }
+
     private function mergeAccountLists(string $flow, array $applicationAccounts, array $serviceAccounts): array
     {
         Log::debug(sprintf('Now running %s', __METHOD__));
@@ -216,28 +239,5 @@ final class ConfigurationController extends Controller
         $importJob->setConfiguration($configuration);
 
         return redirect($this->redirectToNextstep($importJob));
-    }
-
-    private function redirectToNextstep(ImportJob $importJob): string
-    {
-        $importJob->setState('is_configured');
-        $this->repository->saveToDisk($importJob);
-
-        // at this moment the config should be valid and saved.
-        // file import ONLY needs roles before it is complete. After completion, can go to overview.
-        if ('file' === $importJob->getFlow()) {
-            Log::debug('Redirect to roles because flow is file.');
-
-            return route('configure-roles.index', [$importJob->identifier]);
-        }
-
-        // simplefin and others are now complete.
-        $importJob->setState('configured_and_roles_defined');
-        $this->repository->saveToDisk($importJob);
-
-        // can now redirect to conversion, because that will be the next step.
-        Log::debug('Redirect to conversion because flow is not file.');
-
-        return route('data-conversion.index', [$importJob->identifier]);
     }
 }

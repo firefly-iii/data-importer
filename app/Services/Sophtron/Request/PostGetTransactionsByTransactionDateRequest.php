@@ -50,9 +50,9 @@ use App\Services\Sophtron\Response\PostGetTransactionsByTransactionDateResponse;
 
 final class PostGetTransactionsByTransactionDateRequest extends Request
 {
-    private string $start     = '';
-    private string $end       = '';
     private string $accountId = '';
+    private string $end       = '';
+    private string $start     = '';
 
     public function __construct(string $userId, string $accessKey, string $accountId, string $start, string $end)
     {

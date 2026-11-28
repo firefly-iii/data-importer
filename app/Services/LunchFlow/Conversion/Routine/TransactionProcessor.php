@@ -45,12 +45,11 @@ final class TransactionProcessor
     use CollectsAccounts;
     use CreatesAccounts;
 
-    private ImportJob $importJob;
-
     /** @var string */
     private const string DATE_TIME_FORMAT = 'Y-m-d H:i:s';
 
     private array $accounts;
+    private ImportJob $importJob;
     private ?Carbon $notAfter             = null;
     private ?Carbon $notBefore            = null;
 
@@ -199,14 +198,14 @@ final class TransactionProcessor
         return $return;
     }
 
+    public function getImportJob(): ImportJob
+    {
+        return $this->importJob;
+    }
+
     public function setImportJob(ImportJob $importJob): void
     {
         $this->importJob = $importJob;
         $this->importJob->refreshInstanceIdentifier();
-    }
-
-    public function getImportJob(): ImportJob
-    {
-        return $this->importJob;
     }
 }

@@ -137,9 +137,7 @@ final class Transaction
         $object->transactionId                          = trim($array['transactionId'] ?? '');
         $object->ultimateCreditor                       = trim($array['ultimateCreditor'] ?? '');
         $object->ultimateDebtor                         = trim($array['ultimateDebtor'] ?? '');
-        $object->valueDate                              = array_key_exists('valueDate', $array)
-            ? Carbon::createFromFormat('!Y-m-d', $array['valueDate'], config('app.timezone'))
-            : null;
+        $object->valueDate                              = array_key_exists('valueDate', $array) ? Carbon::createFromFormat('!Y-m-d', $array['valueDate'], config('app.timezone')) : null;
 
         // undocumented values
         $object->endToEndId                             = trim($array['endToEndId'] ?? ''); // from Rabobank NL
@@ -280,21 +278,16 @@ final class Transaction
         return $object;
     }
 
-    public function getDate(): Carbon
+    public function getCleanDescription(): string
     {
-        if ($this->bookingDate instanceof Carbon) {
-            Log::debug('Returning book date');
-
-            return $this->bookingDate;
+        $description = $this->getDescription();
+        if (str_contains("\n", $description)) {
+            // return without newlines.
+            $description = str_replace(["\n", "\t"], ' ', $description);
+            $description = str_replace("\r", '', $description);
         }
-        if ($this->valueDate instanceof Carbon) {
-            Log::debug('Returning value date');
 
-            return $this->valueDate;
-        }
-        Log::warning('Transaction has no date, return NOW.');
-
-        return new Carbon(config('app.timezone'));
+        return $description;
     }
 
     /**
@@ -331,18 +324,6 @@ final class Transaction
         return $description;
     }
 
-    public function getCleanDescription(): string
-    {
-        $description = $this->getDescription();
-        if (str_contains("\n", $description)) {
-            // return without newlines.
-            $description = str_replace(["\n", "\t"], ' ', $description);
-            $description = str_replace("\r", '', $description);
-        }
-
-        return $description;
-    }
-
     public function getTransactionId(): string
     {
         // #10914 add account ID to transaction ID to make it unique.
@@ -352,6 +333,23 @@ final class Transaction
         Log::debug(sprintf('Returning transaction ID: %s and %s are joined.', $accountId, $transactionId));
 
         return trim(sprintf('%s-%s', $accountId, $transactionId));
+    }
+
+    public function getDate(): Carbon
+    {
+        if ($this->bookingDate instanceof Carbon) {
+            Log::debug('Returning book date');
+
+            return $this->bookingDate;
+        }
+        if ($this->valueDate instanceof Carbon) {
+            Log::debug('Returning value date');
+
+            return $this->valueDate;
+        }
+        Log::warning('Transaction has no date, return NOW.');
+
+        return new Carbon(config('app.timezone'));
     }
 
     /**

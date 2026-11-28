@@ -39,11 +39,11 @@ use League\Csv\Statement;
  */
 final class CSVFileProcessor
 {
+    private Configuration $configuration;
     private string $delimiter;
     private bool $hasHeaders;
-    private Reader $reader;
     private ImportJob $importJob;
-    private Configuration $configuration;
+    private Reader $reader;
 
     /**
      * CSVFileProcessor constructor.
@@ -53,6 +53,11 @@ final class CSVFileProcessor
         $importJob->refreshInstanceIdentifier();
         $this->importJob     = $importJob;
         $this->configuration = $importJob->getConfiguration();
+    }
+
+    public function getImportJob(): ImportJob
+    {
+        return $this->importJob;
     }
 
     /**
@@ -187,10 +192,5 @@ final class CSVFileProcessor
     public function setReader(Reader $reader): void
     {
         $this->reader = $reader;
-    }
-
-    public function getImportJob(): ImportJob
-    {
-        return $this->importJob;
     }
 }

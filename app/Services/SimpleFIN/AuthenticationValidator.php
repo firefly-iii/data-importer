@@ -33,6 +33,13 @@ use Illuminate\Support\Facades\Log;
  */
 final class AuthenticationValidator implements AuthenticationValidatorInterface
 {
+    public function getData(): array
+    {
+        return ['key' => (string) config('app.key')];
+    }
+
+    public function setData(array $data): void {}
+
     public function validate(): AuthenticationStatus
     {
         Log::debug(sprintf('Now at %s', __METHOD__));
@@ -47,11 +54,4 @@ final class AuthenticationValidator implements AuthenticationValidatorInterface
 
         return AuthenticationStatus::AUTHENTICATED;
     }
-
-    public function getData(): array
-    {
-        return ['key' => (string) config('app.key')];
-    }
-
-    public function setData(array $data): void {}
 }

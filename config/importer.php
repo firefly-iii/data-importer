@@ -64,11 +64,11 @@ declare(strict_types=1);
  */
 
 return [
-    'version'                       => '2.3.5',
-    'build_time'                    => 1790141955,
+    'version'                       => '2.3.6',
+    'build_time'                    => 1795883121,
     'fake_data'                     => env('FAKE_DATA', false),
     'store_fake_data'               => env('STORE_FAKE_DATA', false),
-    'stackable_fields'              => ['description', 'notes'],
+    'stackable_fields'              => ['description', 'notes', 'note'],
     'providers'                     => [
         'file'      => [
             'title'                     => 'File',
@@ -172,7 +172,7 @@ return [
     'ignore_not_found_transactions' => env('IGNORE_NOT_FOUND_TRANSACTIONS', false),
     'namespace'                     => 'c40dcba2-411d-11ec-973a-0242ac130003',
     'use_cache'                     => env('USE_CACHE', false),
-    'minimum_version'               => '6.6.0',
+    'minimum_version'               => '6.7.12',
     'cache_api_calls'               => false,
     'ignored_files'                 => ['.gitignore'],
     'tracker_site_id'               => env('TRACKER_SITE_ID', ''),
@@ -220,6 +220,7 @@ return [
         'ISO-8859-15',
         'ISO-8859-16',
         'Windows-1251',
+        'SJIS',
     ],
     // some random lines for the data importer to use.
     'line_a'                        => 'Everything precious is fragile',

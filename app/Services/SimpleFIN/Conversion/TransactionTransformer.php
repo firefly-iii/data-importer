@@ -41,10 +41,10 @@ final class TransactionTransformer
 {
     use CollectsAccounts;
 
-    private array $expenseAccounts            = [];
-    private array $revenueAccounts            = [];
     private bool  $accountsCollected          = false;
-    private array $pendingTransactionClusters = []; // For clustering similar transactions in clean instances
+    private array $expenseAccounts            = [];
+    private array $pendingTransactionClusters = [];
+    private array $revenueAccounts            = []; // For clustering similar transactions in clean instances
 
     public function __construct()
     {
@@ -125,36 +125,6 @@ final class TransactionTransformer
     }
 
     /**
-     * Get the Firefly III account information from mapping or account data
-     */
-    private function getFireflyAccount(Account $simpleFINAccountData, array $accountMapping, array $newAccountConfig = []): array
-    {
-        $accountKey       = $simpleFINAccountData->getId();
-
-        // Check for user-provided account name first, then fall back to SimpleFIN account name
-        $userProvidedName = null;
-        if (array_key_exists($accountKey, $newAccountConfig) && array_key_exists('name', $newAccountConfig[$accountKey])) {
-            $userProvidedName = $newAccountConfig[$accountKey]['name'];
-        }
-
-        $accountName      = $userProvidedName ?? $simpleFINAccountData->getName();
-
-        // Check if account is mapped and has a valid (non-zero) Firefly III account ID
-        if (array_key_exists($accountKey, $accountMapping) && $accountMapping[$accountKey] > 0) {
-            return [
-                'id'     => $accountMapping[$accountKey], // Configuration maps SimpleFIN account ID directly to Firefly account ID
-                'name'   => $accountName,
-                'iban'   => null,
-                'number' => $accountKey,
-                'bic'    => null,
-            ];
-        }
-
-        // No mapping or mapped to 0 (deferred creation) - return null ID to trigger name-based account creation
-        return ['id' => null, 'name' => $accountName, 'iban' => null, 'number' => $accountKey, 'bic' => null];
-    }
-
-    /**
      * Get counter account (revenue/expense account) based on transaction data
      */
     private function getCounterAccount(array $transactionData, bool $isDeposit): array
@@ -198,187 +168,6 @@ final class TransactionTransformer
         Log::info(sprintf('Creating new %s account "%s" for transaction "%s"', $isDeposit ? 'revenue' : 'expense', $counterAccountName, $description));
 
         return ['id' => null, 'name' => $counterAccountName, 'iban' => null, 'number' => null, 'bic' => null];
-    }
-
-    /**
-     * Extract a meaningful counter account name from transaction description
-     */
-    private function extractCounterAccountName(string $description): string
-    {
-        // Clean up and format the description for use as account name
-        $cleaned  = trim($description);
-
-        // Remove common prefixes/suffixes that don't help identify the account
-        $patterns = [
-            '/^(PAYMENT|DEPOSIT|TRANSFER|DEBIT|CREDIT)\s+/i',
-            '/\s+(PAYMENT|DEPOSIT|TRANSFER|DEBIT|CREDIT)$/i',
-            '/^(FROM|TO)\s+/i',
-            '/\s+\d{4}[-\/]\d{2}[-\/]\d{2}.*$/', // Remove trailing dates
-        ];
-
-        foreach ($patterns as $pattern) {
-            $cleaned = preg_replace($pattern, '', (string) $cleaned);
-        }
-
-        $cleaned  = trim((string) $cleaned);
-
-        // If we end up with an empty string, use a generic name
-        if ('' === $cleaned) {
-            $cleaned = 'Unknown';
-        }
-
-        // Limit length to reasonable size
-        if (strlen($cleaned) > 100) {
-            return substr($cleaned, 0, 97).'...';
-        }
-
-        return $cleaned;
-    }
-
-    /**
-     * Get currency code, handling custom currencies
-     */
-    private function getCurrencyCode(Account $simpleFINAccountData): string
-    {
-        $currency = '' === $simpleFINAccountData->getCurrency() ? 'EUR' : $simpleFINAccountData->getCurrency(); // Default to EUR if not present
-
-        // Replicate basic logic from SimpleFINAccount::isCustomCurrency() if it checked for 'XXX' or non-standard codes.
-        // For now, pass through, or use a simple check. Let Firefly III handle currency validation.
-        // If currency code is not 3 uppercase letters, SimpleFIN spec might imply it's "custom".
-        // The previous code returned 'XXX' for custom.
-        if (3 === strlen($currency)) {
-            Log::debug(sprintf(
-                'getCurrencyCode for account "%s" ("%s") will return "%s"',
-                $simpleFINAccountData->getId(),
-                $simpleFINAccountData->getName(),
-                strtoupper($currency)
-            ));
-
-            return strtoupper($currency);
-        }
-        Log::warning(sprintf(
-            'getCurrencyCode for account "%s" ("%s") found "%s", will return "XXX" instead.',
-            $simpleFINAccountData->getId(),
-            $simpleFINAccountData->getName(),
-            $currency
-        ));
-
-        return 'XXX'; // Default for non-standard or missing currency codes, matching previous behavior.
-    }
-
-    /**
-     * Extract category from transaction extra data
-     */
-    private function extractCategory(array $transactionData): ?string
-    {
-        $extra          = $transactionData['extra'] ?? null;
-        if (!is_array($extra)) {
-            return null;
-        }
-
-        // Check common category field names
-        $categoryFields = ['category', 'Category', 'CATEGORY', 'merchant_category', 'transaction_category'];
-
-        foreach ($categoryFields as $field) {
-            if (array_key_exists($field, $extra) && '' !== (string) $extra[$field]) {
-                return (string) $extra[$field];
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Extract tags from transaction extra data
-     */
-    private function extractTags(array $transactionData): array
-    {
-        $tags  = [];
-
-        if (array_key_exists('pending', $transactionData) && true === $transactionData['pending']) {
-            $tags[] = 'pending';
-        }
-
-        $extra = $transactionData['extra'] ?? null;
-        if (!is_array($extra)) {
-            // If no extra data, or not an array, return current tags (e.g. only 'pending' if applicable)
-            return array_unique($tags);
-        }
-
-        // Look for tags in extra data
-        if (array_key_exists('tags', $extra) && is_array($extra['tags'])) {
-            $tags = array_merge($tags, $extra['tags']);
-        }
-
-        // Add organization domain as tag if available
-        // Note: We don't have account info here, so this would need to be passed in
-
-        return array_unique($tags);
-    }
-
-    /**
-     * Build notes from transaction extra data
-     */
-    private function buildNotes(array $transactionData): ?string
-    {
-        $notes = [];
-        $extra = $transactionData['extra'] ?? null;
-
-        if (array_key_exists('pending', $transactionData) && true === $transactionData['pending']) {
-            $notes[] = 'Transaction is pending';
-        }
-
-        if (is_array($extra)) {
-            // Add any extra fields that might be useful as notes
-            $noteFields = ['memo', 'notes', 'reference', 'check_number'];
-
-            foreach ($noteFields as $field) {
-                if (array_key_exists($field, $extra) && '' !== (string) $extra[$field]) {
-                    $notes[] = sprintf('- %s: %s', ucfirst($field), $extra[$field]);
-                }
-            }
-        }
-
-        return 0 === count($notes) ? null : implode("\n", $notes);
-    }
-
-    /**
-     * Build external ID for transaction
-     */
-    private function buildExternalId(array $transactionData, Account $simpleFINAccountData): string
-    {
-        return sprintf('ff3-%s-%s', $simpleFINAccountData->getId(), $transactionData['id'] ?? 'unknown_transaction');
-    }
-
-    /**
-     * Get book date from transaction data (using 'posted' timestamp).
-     * If it is 0, return empty string
-     */
-    private function getBookDate(array $transactionData): string
-    {
-        if (array_key_exists('posted', $transactionData) && (int) $transactionData['posted'] > 0) {
-            return Carbon::createFromTimestamp((int) $transactionData['posted'])->toW3cString();
-        }
-
-        return '';
-    }
-
-    /**
-     * Get transaction date, based on "transacted_at"
-     * If it is NULL, fall back to "posted".
-     * If it does not exist, give NOW()
-     */
-    private function getTransactionDate(array $transactionData): ?string
-    {
-        if (array_key_exists('transacted_at', $transactionData) && (int) $transactionData['transacted_at'] > 0) {
-            return Carbon::createFromTimestamp((int) $transactionData['transacted_at'])->toW3cString();
-        }
-        $alt = $this->getBookDate($transactionData);
-        if ('' === $alt) {
-            return now()->toW3cString();
-        }
-
-        return $alt;
     }
 
     /**
@@ -560,23 +349,6 @@ final class TransactionTransformer
     }
 
     /**
-     * Sanitize description for safe display
-     */
-    private function sanitizeDescription(string $description): string
-    {
-        // Remove any potentially harmful characters
-        $sanitized = strip_tags($description);
-        $sanitized = trim($sanitized);
-
-        // Ensure we have a non-empty description
-        if ('' === $sanitized) {
-            return 'SimpleFIN Transaction';
-        }
-
-        return $sanitized;
-    }
-
-    /**
      * Find clustered account name for clean instances without existing accounts
      */
     private function findClusteredAccountName(string $description, bool $isDeposit): ?string
@@ -601,7 +373,7 @@ final class TransactionTransformer
                 $this->pendingTransactionClusters[$clusterName]['descriptions'][] = $description;
                 ++$this->pendingTransactionClusters[$clusterName]['count'];
 
-                return $clusterName;
+                return (string) $clusterName;
             }
         }
 
@@ -642,5 +414,233 @@ final class TransactionTransformer
         }
 
         return trim((string) $clusterName);
+    }
+
+    /**
+     * Extract a meaningful counter account name from transaction description
+     */
+    private function extractCounterAccountName(string $description): string
+    {
+        // Clean up and format the description for use as account name
+        $cleaned  = trim($description);
+
+        // Remove common prefixes/suffixes that don't help identify the account
+        $patterns = [
+            '/^(PAYMENT|DEPOSIT|TRANSFER|DEBIT|CREDIT)\s+/i',
+            '/\s+(PAYMENT|DEPOSIT|TRANSFER|DEBIT|CREDIT)$/i',
+            '/^(FROM|TO)\s+/i',
+            '/\s+\d{4}[-\/]\d{2}[-\/]\d{2}.*$/', // Remove trailing dates
+        ];
+
+        foreach ($patterns as $pattern) {
+            $cleaned = preg_replace($pattern, '', (string) $cleaned);
+        }
+
+        $cleaned  = trim((string) $cleaned);
+
+        // If we end up with an empty string, use a generic name
+        if ('' === $cleaned) {
+            $cleaned = 'Unknown';
+        }
+
+        // Limit length to reasonable size
+        if (strlen($cleaned) > 100) {
+            return substr($cleaned, 0, 97).'...';
+        }
+
+        return $cleaned;
+    }
+
+    /**
+     * Get the Firefly III account information from mapping or account data
+     */
+    private function getFireflyAccount(Account $simpleFINAccountData, array $accountMapping, array $newAccountConfig = []): array
+    {
+        $accountKey       = $simpleFINAccountData->getId();
+
+        // Check for user-provided account name first, then fall back to SimpleFIN account name
+        $userProvidedName = null;
+        if (array_key_exists($accountKey, $newAccountConfig) && array_key_exists('name', $newAccountConfig[$accountKey])) {
+            $userProvidedName = $newAccountConfig[$accountKey]['name'];
+        }
+
+        $accountName      = $userProvidedName ?? $simpleFINAccountData->getName();
+
+        // Check if account is mapped and has a valid (non-zero) Firefly III account ID
+        if (array_key_exists($accountKey, $accountMapping) && $accountMapping[$accountKey] > 0) {
+            return [
+                'id'     => $accountMapping[$accountKey], // Configuration maps SimpleFIN account ID directly to Firefly account ID
+                'name'   => $accountName,
+                'iban'   => null,
+                'number' => $accountKey,
+                'bic'    => null,
+            ];
+        }
+
+        // No mapping or mapped to 0 (deferred creation) - return null ID to trigger name-based account creation
+        return ['id' => null, 'name' => $accountName, 'iban' => null, 'number' => $accountKey, 'bic' => null];
+    }
+
+    /**
+     * Get book date from transaction data (using 'posted' timestamp).
+     * If it is 0, return empty string
+     */
+    private function getBookDate(array $transactionData): string
+    {
+        if (array_key_exists('posted', $transactionData) && (int) $transactionData['posted'] > 0) {
+            return Carbon::createFromTimestamp((int) $transactionData['posted'])->toW3cString();
+        }
+
+        return '';
+    }
+
+    /**
+     * Get transaction date, based on "transacted_at"
+     * If it is NULL, fall back to "posted".
+     * If it does not exist, give NOW()
+     */
+    private function getTransactionDate(array $transactionData): ?string
+    {
+        if (array_key_exists('transacted_at', $transactionData) && (int) $transactionData['transacted_at'] > 0) {
+            return Carbon::createFromTimestamp((int) $transactionData['transacted_at'])->toW3cString();
+        }
+        $alt = $this->getBookDate($transactionData);
+        if ('' === $alt) {
+            return now()->toW3cString();
+        }
+
+        return $alt;
+    }
+
+    /**
+     * Sanitize description for safe display
+     */
+    private function sanitizeDescription(string $description): string
+    {
+        // Remove any potentially harmful characters
+        $sanitized = strip_tags($description);
+        $sanitized = trim($sanitized);
+
+        // Ensure we have a non-empty description
+        if ('' === $sanitized) {
+            return 'SimpleFIN Transaction';
+        }
+
+        return $sanitized;
+    }
+
+    /**
+     * Get currency code, handling custom currencies
+     */
+    private function getCurrencyCode(Account $simpleFINAccountData): string
+    {
+        $currency = '' === $simpleFINAccountData->getCurrency() ? 'EUR' : $simpleFINAccountData->getCurrency(); // Default to EUR if not present
+
+        // Replicate basic logic from SimpleFINAccount::isCustomCurrency() if it checked for 'XXX' or non-standard codes.
+        // For now, pass through, or use a simple check. Let Firefly III handle currency validation.
+        // If currency code is not 3 uppercase letters, SimpleFIN spec might imply it's "custom".
+        // The previous code returned 'XXX' for custom.
+        if (3 === strlen($currency)) {
+            Log::debug(sprintf(
+                'getCurrencyCode for account "%s" ("%s") will return "%s"',
+                $simpleFINAccountData->getId(),
+                $simpleFINAccountData->getName(),
+                strtoupper($currency)
+            ));
+
+            return strtoupper($currency);
+        }
+        Log::warning(sprintf(
+            'getCurrencyCode for account "%s" ("%s") found "%s", will return "XXX" instead.',
+            $simpleFINAccountData->getId(),
+            $simpleFINAccountData->getName(),
+            $currency
+        ));
+
+        return 'XXX'; // Default for non-standard or missing currency codes, matching previous behavior.
+    }
+
+    /**
+     * Extract category from transaction extra data
+     */
+    private function extractCategory(array $transactionData): ?string
+    {
+        $extra          = $transactionData['extra'] ?? null;
+        if (!is_array($extra)) {
+            return null;
+        }
+
+        // Check common category field names
+        $categoryFields = ['category', 'Category', 'CATEGORY', 'merchant_category', 'transaction_category'];
+
+        foreach ($categoryFields as $field) {
+            if (array_key_exists($field, $extra) && '' !== (string) $extra[$field]) {
+                return (string) $extra[$field];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Build notes from transaction extra data
+     */
+    private function buildNotes(array $transactionData): ?string
+    {
+        $notes = [];
+        $extra = $transactionData['extra'] ?? null;
+
+        if (array_key_exists('pending', $transactionData) && true === $transactionData['pending']) {
+            $notes[] = 'Transaction is pending';
+        }
+
+        if (is_array($extra)) {
+            // Add any extra fields that might be useful as notes
+            $noteFields = ['memo', 'notes', 'reference', 'check_number'];
+
+            foreach ($noteFields as $field) {
+                if (array_key_exists($field, $extra) && '' !== (string) $extra[$field]) {
+                    $notes[] = sprintf('- %s: %s', ucfirst($field), $extra[$field]);
+                }
+            }
+        }
+
+        return 0 === count($notes) ? null : implode("\n", $notes);
+    }
+
+    /**
+     * Extract tags from transaction extra data
+     */
+    private function extractTags(array $transactionData): array
+    {
+        $tags  = [];
+
+        if (array_key_exists('pending', $transactionData) && true === $transactionData['pending']) {
+            $tags[] = 'pending';
+        }
+
+        $extra = $transactionData['extra'] ?? null;
+        if (!is_array($extra)) {
+            // If no extra data, or not an array, return current tags (e.g. only 'pending' if applicable)
+            return array_unique($tags);
+        }
+
+        // Look for tags in extra data
+        if (array_key_exists('tags', $extra) && is_array($extra['tags'])) {
+            $tags = array_merge($tags, $extra['tags']);
+        }
+
+        // Add organization domain as tag if available
+        // Note: We don't have account info here, so this would need to be passed in
+
+        return array_unique($tags);
+    }
+
+    /**
+     * Build external ID for transaction
+     */
+    private function buildExternalId(array $transactionData, Account $simpleFINAccountData): string
+    {
+        return sprintf('ff3-%s-%s', $simpleFINAccountData->getId(), $transactionData['id'] ?? 'unknown_transaction');
     }
 }

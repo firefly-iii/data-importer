@@ -39,8 +39,8 @@ use UnexpectedValueException;
  */
 final class ColumnValueConverter
 {
-    private array $roleToTransaction;
     private Configuration $configuration;
+    private array $roleToTransaction;
 
     /**
      * ColumnValueConverter constructor.
@@ -55,12 +55,6 @@ final class ColumnValueConverter
     public function getImportJob(): ImportJob
     {
         return $this->importJob;
-    }
-
-    public function setImportJob(ImportJob $importJob): void
-    {
-        $this->importJob     = $importJob;
-        $this->configuration = $this->importJob->getConfiguration();
     }
 
     /**
@@ -205,5 +199,11 @@ final class ColumnValueConverter
         }
 
         return (string) $value;
+    }
+
+    public function setImportJob(ImportJob $importJob): void
+    {
+        $this->importJob     = $importJob;
+        $this->configuration = $this->importJob->getConfiguration();
     }
 }

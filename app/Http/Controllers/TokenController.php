@@ -119,7 +119,7 @@ final class TokenController extends Controller
             // Log::error($e->getTraceAsString());
             throw new ImporterErrorException(sprintf('JSON exception when decoding response: %s', $e->getMessage()));
         }
-        Log::debug('Response', $data);
+        // Log::debug('Response', $data);
 
         SecretManager::saveAccessToken((string) $data['access_token']);
         SecretManager::saveBaseUrl($baseURL);

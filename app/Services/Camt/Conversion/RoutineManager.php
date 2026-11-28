@@ -41,11 +41,11 @@ use Override;
  */
 final class RoutineManager implements RoutineManagerInterface
 {
+    private ImportJob $importJob;
+    private ImportJobRepository $repository;
     private TransactionConverter $transactionConverter;
     private TransactionExtractor $transactionExtractor;
     private TransactionMapper $transactionMapper;
-    private ImportJob $importJob;
-    private ImportJobRepository $repository;
 
     public function __construct(ImportJob $importJob)
     {
@@ -54,12 +54,6 @@ final class RoutineManager implements RoutineManagerInterface
         $this->repository = new ImportJobRepository();
         $this->importJob->refreshInstanceIdentifier();
         $this->setConfiguration($this->importJob->getConfiguration());
-    }
-
-    #[Override]
-    public function getServiceAccounts(): array
-    {
-        return [];
     }
 
     /**
@@ -71,6 +65,12 @@ final class RoutineManager implements RoutineManagerInterface
         $this->transactionExtractor = new TransactionExtractor($configuration);
         $this->transactionConverter = new TransactionConverter($configuration);
         $this->transactionMapper    = new TransactionMapper($configuration);
+    }
+
+    #[Override]
+    public function getServiceAccounts(): array
+    {
+        return [];
     }
 
     public function start(): array

@@ -38,17 +38,19 @@ use function Safe\json_decode;
  */
 final class GetTransactionsRequest extends Request
 {
+    private string $accountIdentificationHash;
     private string $accountUid;
     private string $fakeDataPath = '';
 
-    public function __construct(string $url, string $accountUid, ?string $dateFrom = null, ?string $dateTo = null)
+    public function __construct(string $url, string $accountUid, string $accountIdentificationHash, ?string $dateFrom = null, ?string $dateTo = null)
     {
         $this->setBase($url);
-        $this->accountUid   = $accountUid;
-        $this->fakeDataPath = storage_path(sprintf('fake-data/eb-transactions-%s.json', $accountUid));
+        $this->accountUid                = $accountUid;
+        $this->accountIdentificationHash = $accountIdentificationHash;
+        $this->fakeDataPath              = storage_path(sprintf('fake-data/eb-transactions-%s.json', $accountUid));
 
-        $urlPath            = sprintf('accounts/%s/transactions', $accountUid);
-        $params             = [];
+        $urlPath                         = sprintf('accounts/%s/transactions', $accountUid);
+        $params                          = [];
         if (null !== $dateFrom) {
             $params['date_from'] = $dateFrom;
             $this->fakeDataPath  = storage_path(sprintf('fake-data/eb-transactions-%s-%s.json', $accountUid, $dateFrom));
@@ -68,7 +70,7 @@ final class GetTransactionsRequest extends Request
     {
         Log::debug('Will now do Enable Banking GetTransactionsRequest');
         // create empty response
-        $response        = TransactionsResponse::fromArray([], $this->accountUid);
+        $response        = TransactionsResponse::fromArray([], $this->accountUid, $this->accountIdentificationHash);
 
         // fake data is appended here:
         // perhaps grab fake data instead?

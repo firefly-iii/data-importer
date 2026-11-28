@@ -34,11 +34,11 @@ use Illuminate\Support\Facades\Log;
 final class TransactionFetcher
 {
     private string $akahuAccountId;
-    private int $fireflyAccountId;
+    private AkahuDateRange $dateRange;
     // private ?Carbon $startDate;
     // private ?Carbon $endDate;
+    private int $fireflyAccountId;
     private ImportJob $importJob;
-    private AkahuDateRange $dateRange;
 
     public function __construct(string $akahuAccountId, int $fireflyAccountId, AkahuDateRange $dateRange, ImportJob $importJob)
     {

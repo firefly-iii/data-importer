@@ -137,7 +137,12 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
                         /** @var AccountDetailsResponse $res */
                         $res = $getAccountDetailRequest->get();
                     } catch (ImporterHttpException $e) {
-                        throw new ImporterErrorException($e->getMessage(), 0, $e);
+                        if (!$this->isRefusedByBank($e)) {
+                            throw new ImporterErrorException($e->getMessage(), 0, $e);
+                        }
+                        Log::warning(sprintf('Skip EB account "%s", could not read it: %s', $account, $e->getMessage()));
+
+                        continue;
                     }
                     $accounts[]              = $res->account;
                 }
@@ -184,11 +189,6 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
         return 'eb';
     }
 
-    public function validate(): MessageBag
-    {
-        return new MessageBag();
-    }
-
     public function getImportJob(): ImportJob
     {
         return $this->importJob;
@@ -197,5 +197,15 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
     public function setImportJob(ImportJob $importJob): void
     {
         $this->importJob = $importJob;
+    }
+
+    public function validate(): MessageBag
+    {
+        return new MessageBag();
+    }
+
+    private function isRefusedByBank(ImporterHttpException $e): bool
+    {
+        return 400 === $e->statusCode && 'ASPSP_ERROR' === ($e->json['error'] ?? '');
     }
 }

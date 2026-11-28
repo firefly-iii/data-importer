@@ -31,10 +31,10 @@ use Illuminate\Support\Facades\Log;
 
 final class RoutineManager implements RoutineManagerInterface
 {
+    private TransactionConverter $converter;
+    private TransactionDownloader $downloader;
     private ImportJob $importJob;
     private ImportJobRepository $repository;
-    private TransactionDownloader $downloader;
-    private TransactionConverter $converter;
 
     public function __construct(ImportJob $importJob)
     {

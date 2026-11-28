@@ -227,20 +227,6 @@ final class ConfigurationPostRequest extends Request
         ];
     }
 
-    /**
-     * Configure the validator instance with special rules for after the basic validation rules.
-     */
-    public function withValidator(Validator $validator): void
-    {
-        //        $validator->after(function (Validator $validator): void {
-        //            $repository = new ImportJobRepository();
-        //            $identifier = request()->route()->parameter('identifier');
-        //            $importJob  = $repository->find($identifier);
-        //            $flow       = $importJob->getFlow();
-        //            $data       = $validator->getData();
-        //        });
-    }
-
     private function getColumnOptions(string $flow): string
     {
         if ('nordigen' === $flow) {
@@ -256,5 +242,19 @@ final class ConfigurationPostRequest extends Request
     private function getDefaultAccountRule(string $flow): string
     {
         return 'simplefin' === $flow ? 'nullable|numeric|min:1|max:100000' : 'required|numeric|min:1|max:100000';
+    }
+
+    /**
+     * Configure the validator instance with special rules for after the basic validation rules.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        //        $validator->after(function (Validator $validator): void {
+        //            $repository = new ImportJobRepository();
+        //            $identifier = request()->route()->parameter('identifier');
+        //            $importJob  = $repository->find($identifier);
+        //            $flow       = $importJob->getFlow();
+        //            $data       = $validator->getData();
+        //        });
     }
 }

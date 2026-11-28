@@ -41,10 +41,10 @@ final class LineProcessor
     private Configuration $configuration;
     private string $dateFormat;
     private array $doMapping;
+    private ImportJob $importJob;
     private array $mappedValues;
     private array $mapping;
     private array $roles;
-    private ImportJob $importJob;
 
     /**
      * LineProcessor constructor.

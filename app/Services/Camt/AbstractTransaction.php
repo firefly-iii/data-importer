@@ -40,6 +40,7 @@ use Genkgo\Camt\DTO\Message;
 use Genkgo\Camt\DTO\OtherAccount;
 use Genkgo\Camt\DTO\ProprietaryAccount;
 use Genkgo\Camt\DTO\RelatedParty;
+use Genkgo\Camt\DTO\UltimateCreditor;
 use Genkgo\Camt\DTO\UnstructuredRemittanceInformation;
 use Genkgo\Camt\DTO\UPICAccount;
 use Illuminate\Support\Facades\Log;
@@ -49,12 +50,12 @@ use Money\Money;
 
 abstract class AbstractTransaction
 {
+    public const TIME_FORMAT = 'Y-m-d H:i:s';
+
     protected Message $levelA;
+    protected Report|Statement $levelB;
     protected Entry $levelC;
     protected array $levelD;
-    protected Report|Statement $levelB;
-
-    public const TIME_FORMAT = 'Y-m-d H:i:s';
 
     final public function countSplits(): int
     {
@@ -368,9 +369,17 @@ abstract class AbstractTransaction
                 $info            = $this->levelD[$index] ?? null;
                 if (null !== $info) {
                     Log::debug('Found info.');
-                    $opposingAccount = $this->getOpposingParty($info)?->getAccount();
+                    $opposingAccount  = $this->getOpposingParty($info)?->getAccount();
                     if (null === $opposingAccount) {
                         Log::debug('Found NULL account for entryDetailOpposingAccountIban, so return nothing.');
+
+                        return '';
+                    }
+
+                    // if there is an ultimate creditor, drop the iban.
+                    $ultimateCreditor = $this->getUltimateCreditor($info);
+                    if ('' !== $ultimateCreditor) {
+                        Log::debug(sprintf('Found ultimate creditor "%s" for entryDetailOpposingAccountIban, so return nothing.', $ultimateCreditor));
 
                         return '';
                     }
@@ -413,12 +422,38 @@ abstract class AbstractTransaction
 
                 /** @var EntryTransactionDetail $info */
                 $info            = $this->levelD[$index];
-                $opposingParty   = $this->getOpposingParty($info);
-                if (!$opposingParty instanceof RelatedParty) {
-                    Log::debug('In entryDetailOpposingName, opposing party is NULL, return "".');
+                $result          = $this->getUltimateCreditor($info);
+                if ('' === $result) {
+                    $opposingParty = $this->getOpposingParty($info);
+                    if (!$opposingParty instanceof RelatedParty) {
+                        Log::debug('In entryDetailOpposingName, opposing party is NULL, return "".');
+                    }
+                    if ($opposingParty instanceof RelatedParty) {
+                        return $this->getOpposingName($opposingParty);
+                    }
                 }
-                if ($opposingParty instanceof RelatedParty) {
-                    return $this->getOpposingName($opposingParty);
+
+                return $result;
+
+            case 'entryDetailPaymentProcessorName':
+                $result          = '';
+
+                if (0 === count($this->levelD) || !array_key_exists($index, $this->levelD)) {
+                    return $result;
+                }
+
+                /** @var EntryTransactionDetail $info */
+                $info            = $this->levelD[$index];
+                $result          = $this->getUltimateCreditor($info);
+                // if there is an ultimate creditor, return "entryDetailOpposingName"
+                if ('' !== $result) {
+                    $opposingParty = $this->getOpposingParty($info);
+                    if (!$opposingParty instanceof RelatedParty) {
+                        Log::debug('In entryDetailPaymentProcessorName, opposing party is NULL, return "".');
+                    }
+                    if ($opposingParty instanceof RelatedParty) {
+                        return $this->getOpposingName($opposingParty);
+                    }
                 }
 
                 return $result;
@@ -442,10 +477,25 @@ abstract class AbstractTransaction
         }
         if (null === $amount) {
             $amount = $transactionDetail->getAmountDetails()?->getAmount();
-            Log::debug(sprintf('Amount in getAmountDetails() is "%s"', $amount));
+            Log::debug(sprintf('NULL Amount in getAmountDetails() is "%s"', $amount));
         }
+        // still NULL? Should try getAmountDetails()->getInstructedAmount()->getAmount()
+        // but get instructed amount does not exist, so go back to the parent and grab it there.
+        if (null === $amount) {
+            $this->levelA->getEntries()->rewind();
 
-        if (null !== $amount && '' !== $amount && $amount > 0) { // which part in this array is the interesting one?
+            /** @var Entry $entry */
+            foreach ($this->levelA->getEntries() as $entry) {
+                $amount = $entry->getAmount()?->getAmount();
+
+                // temp, let's force this amount to be reversed pos/neg and see what happens.
+                if (null !== $amount) {
+                    $amount = bcmul($amount, '-1');
+                }
+            }
+        }
+        Log::debug(sprintf('Final amount is "%s"', $amount));
+        if (null !== $amount && '' !== $amount && 1 === bccomp($amount, '0')) { // which part in this array is the interesting one?
             Log::debug('getOpposingParty(), interested in Debtor!');
             $targetRelatedPartyObject = Debtor::class;
         }
@@ -460,6 +510,21 @@ abstract class AbstractTransaction
         Log::debug('getOpposingParty(), no opposing party found, return NULL.');
 
         return null;
+    }
+
+    private function getUltimateCreditor(EntryTransactionDetail $info): string
+    {
+        Log::debug('Found info.');
+        $relatedParties = $info->getRelatedParties();
+
+        /** @var RelatedParty $party */
+        foreach ($relatedParties as $party) {
+            if ($party->getRelatedPartyType() instanceof UltimateCreditor) {
+                return (string) $party->getRelatedPartyType()?->getName();
+            }
+        }
+
+        return '';
     }
 
     private function getOpposingName(RelatedParty $relatedParty): string

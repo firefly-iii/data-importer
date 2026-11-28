@@ -44,54 +44,14 @@ use Illuminate\Support\Facades\Log;
 
 final class AccountMapper
 {
-    private array $fireflyIIIAccounts = [];
     private array $accountMapping     = [];
     private array $createdAccounts    = [];
+    private array $fireflyIIIAccounts = [];
 
     public function __construct()
     {
         // Defer account loading until actually needed to avoid authentication errors
         // during constructor when authentication context may not be available
-    }
-
-    /**
-     * Find a matching Firefly III account for a SimpleFIN account
-     */
-    public function findMatchingFireflyIIIAccount(ImportServiceAccount $account): ?Account
-    {
-        $this->loadFireflyIIIAccounts();
-
-        // Try to find by name first
-        $matchingAccounts = array_filter(
-            $this->fireflyIIIAccounts,
-            static fn (Account $current) => strtolower((string) $current->name) === strtolower($account->name)
-        );
-
-        if (0 === count($matchingAccounts)) {
-            return null;
-        }
-
-        Log::debug(sprintf('Search for Firefly III account with name "%s"', $account->name));
-
-        // Try to search via API
-        try {
-            $request  = new GetSearchAccountRequest(SecretManager::getBaseUrl(), SecretManager::getAccessToken());
-            $request->setField('name');
-            $request->setQuery($account->name);
-            $response = $request->get();
-
-            if ($response instanceof GetAccountsResponse && count($response) > 0) {
-                foreach ($response as $current) {
-                    if (strtolower($current->name) === strtolower($account->name)) {
-                        return $current;
-                    }
-                }
-            }
-        } catch (ApiHttpException $e) {
-            Log::warning(sprintf('Could not search for account "%s": %s', $account->name, $e->getMessage()));
-        }
-
-        return null;
     }
 
     /**
@@ -212,57 +172,6 @@ final class AccountMapper
     }
 
     /**
-     * Load all Firefly III accounts
-     */
-    private function loadFireflyIIIAccounts(): void
-    {
-        // Only load once
-        if (count($this->fireflyIIIAccounts) > 0) {
-            Log::debug('Already loaded Firefly III accounts, skipping reload');
-
-            return;
-        }
-
-        try {
-            // Verify authentication context before making API calls
-            $baseUrl                  = SecretManager::getBaseUrl();
-            $accessToken              = SecretManager::getAccessToken();
-
-            if ('' === $baseUrl || '' === $accessToken) {
-                Log::warning('Missing authentication context for Firefly III account loading');
-
-                throw new ImporterErrorException('Authentication context not available for account loading');
-            }
-            $this->fireflyIIIAccounts = [];
-
-            // double request to also get the liabilities
-            $request                  = new GetAccountsRequest($baseUrl, $accessToken);
-            $request->setType(AccountType::ASSET);
-            $response                 = $request->get();
-
-            if ($response instanceof GetAccountsResponse) {
-                $this->fireflyIIIAccounts = iterator_to_array($response);
-                Log::debug(sprintf('Loaded %d Firefly III asset accounts', count($this->fireflyIIIAccounts)));
-            }
-
-            // double request to also get the liabilities
-            $request                  = new GetAccountsRequest($baseUrl, $accessToken);
-            $request->setType(AccountType::LIABILITIES);
-            $response                 = $request->get();
-
-            if ($response instanceof GetAccountsResponse) {
-                $array                    = array_values(iterator_to_array($response));
-                $this->fireflyIIIAccounts = array_merge(array_values($this->fireflyIIIAccounts), $array);
-                Log::debug(sprintf('Loaded %d Firefly III liabilities', count($array)));
-            }
-        } catch (ApiHttpException $e) {
-            Log::error(sprintf('Could not load Firefly III accounts: %s', $e->getMessage()));
-
-            throw new ImporterErrorException(sprintf('Could not load Firefly III accounts: %s', $e->getMessage()));
-        }
-    }
-
-    /**
      * Make API call with DNS resilience retry pattern
      *
      * @throws ApiHttpException
@@ -331,5 +240,96 @@ final class AccountMapper
         ];
 
         return array_any($retryableErrors, static fn ($retryableError) => false !== stripos($errorMessage, $retryableError));
+    }
+
+    /**
+     * Find a matching Firefly III account for a SimpleFIN account
+     */
+    public function findMatchingFireflyIIIAccount(ImportServiceAccount $account): ?Account
+    {
+        $this->loadFireflyIIIAccounts();
+
+        // Try to find by name first
+        $matchingAccounts = array_filter(
+            $this->fireflyIIIAccounts,
+            static fn (Account $current) => strtolower((string) $current->name) === strtolower($account->name)
+        );
+
+        if (0 === count($matchingAccounts)) {
+            return null;
+        }
+
+        Log::debug(sprintf('Search for Firefly III account with name "%s"', $account->name));
+
+        // Try to search via API
+        try {
+            $request  = new GetSearchAccountRequest(SecretManager::getBaseUrl(), SecretManager::getAccessToken());
+            $request->setField('name');
+            $request->setQuery($account->name);
+            $response = $request->get();
+
+            if ($response instanceof GetAccountsResponse && count($response) > 0) {
+                foreach ($response as $current) {
+                    if (strtolower($current->name) === strtolower($account->name)) {
+                        return $current;
+                    }
+                }
+            }
+        } catch (ApiHttpException $e) {
+            Log::warning(sprintf('Could not search for account "%s": %s', $account->name, $e->getMessage()));
+        }
+
+        return null;
+    }
+
+    /**
+     * Load all Firefly III accounts
+     */
+    private function loadFireflyIIIAccounts(): void
+    {
+        // Only load once
+        if (count($this->fireflyIIIAccounts) > 0) {
+            Log::debug('Already loaded Firefly III accounts, skipping reload');
+
+            return;
+        }
+
+        try {
+            // Verify authentication context before making API calls
+            $baseUrl                  = SecretManager::getBaseUrl();
+            $accessToken              = SecretManager::getAccessToken();
+
+            if ('' === $baseUrl || '' === $accessToken) {
+                Log::warning('Missing authentication context for Firefly III account loading');
+
+                throw new ImporterErrorException('Authentication context not available for account loading');
+            }
+            $this->fireflyIIIAccounts = [];
+
+            // double request to also get the liabilities
+            $request                  = new GetAccountsRequest($baseUrl, $accessToken);
+            $request->setType(AccountType::ASSET);
+            $response                 = $request->get();
+
+            if ($response instanceof GetAccountsResponse) {
+                $this->fireflyIIIAccounts = iterator_to_array($response);
+                Log::debug(sprintf('Loaded %d Firefly III asset accounts', count($this->fireflyIIIAccounts)));
+            }
+
+            // double request to also get the liabilities
+            $request                  = new GetAccountsRequest($baseUrl, $accessToken);
+            $request->setType(AccountType::LIABILITIES);
+            $response                 = $request->get();
+
+            if ($response instanceof GetAccountsResponse) {
+                $array                    = array_values(iterator_to_array($response));
+                $this->fireflyIIIAccounts = array_merge(array_values($this->fireflyIIIAccounts), $array);
+                Log::debug(sprintf('Loaded %d Firefly III liabilities', count($array)));
+            }
+        } catch (ApiHttpException $e) {
+            Log::error(sprintf('Could not load Firefly III accounts: %s', $e->getMessage()));
+
+            throw new ImporterErrorException(sprintf('Could not load Firefly III accounts: %s', $e->getMessage()));
+        }
     }
 }

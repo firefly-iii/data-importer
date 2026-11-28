@@ -34,16 +34,51 @@ use SensitiveParameter;
  */
 final class SecretManager
 {
+    public static function getBaseUrl(): string
+    {
+        if (!self::hasBaseUrl()) {
+            Log::debug('No base url in getBaseUrl() session, will return config variable.');
+
+            return (string) config('importer.url');
+        }
+
+        return (string) session()->get(Constants::SESSION_BASE_URL);
+    }
+
+    /**
+     * Will verify if the user has an base URL defined (in a cookie)
+     */
+    private static function hasBaseUrl(): bool
+    {
+        return session()->has(Constants::SESSION_BASE_URL) && '' !== session()->get(Constants::SESSION_BASE_URL);
+    }
+
+    /**
+     * Will return the client ID. From a cookie if its there, otherwise from configuration.
+     */
+    public static function getClientId(): string
+    {
+        if (!self::hasClientId()) {
+            Log::debug('No client id in hasClientId() session, will return config variable.');
+
+            return (string) config('importer.client_id');
+        }
+
+        return (string) session()->get(Constants::SESSION_CLIENT_ID);
+    }
+
+    /**
+     * Will verify if the user has an client ID defined
+     */
+    private static function hasClientId(): bool
+    {
+        return session()->has(Constants::SESSION_CLIENT_ID) && '' !== (string) session()->get(Constants::SESSION_CLIENT_ID);
+    }
+
     public static function getSophtronAccessKey(?ImportJob $importJob = null): string
     {
         // FIXME needs to use constants.
         return self::getField('access_key', 'sophtron.access_key', 'sophtron_access_key', $importJob);
-    }
-
-    public static function getSophtronUserId(?ImportJob $importJob = null): string
-    {
-        // FIXME needs to use constants.
-        return self::getField('user_id', 'sophtron.user_id', 'sophtron_user_id', $importJob);
     }
 
     private static function getField(string $fieldName, string $configName, string $sessionField, ?ImportJob $importJob = null): string
@@ -72,6 +107,51 @@ final class SecretManager
         Log::debug(sprintf('Return result. strlen=%d', strlen($result)));
 
         return $result;
+    }
+
+    public static function getSophtronUserId(?ImportJob $importJob = null): string
+    {
+        // FIXME needs to use constants.
+        return self::getField('user_id', 'sophtron.user_id', 'sophtron_user_id', $importJob);
+    }
+
+    public static function getVanityUrl(): string
+    {
+        if (!self::hasVanityUrl()) {
+            Log::debug('No vanity url in getVanityUrl() session, will return config variable.');
+            if ('' === (string) config('importer.vanity_url')) {
+                return (string) config('importer.url');
+            }
+
+            return (string) config('importer.vanity_url');
+        }
+
+        return (string) session()->get(Constants::SESSION_VANITY_URL);
+    }
+
+    /**
+     * Will verify if the user has a vanity URL defined
+     */
+    private static function hasVanityUrl(): bool
+    {
+        return session()->has(Constants::SESSION_VANITY_URL) && '' !== session()->get(Constants::SESSION_VANITY_URL);
+    }
+
+    /**
+     * Will return true if the session / cookies hold valid secrets (access token, URLs)
+     */
+    public static function hasValidSecrets(): bool
+    {
+        Log::debug(__METHOD__);
+        // check for access token cookie. if not, redirect to flow to get it.
+        if ('' === self::getAccessToken() && !self::hasRefreshToken() && !self::hasBaseUrl()) {
+            Log::debug('Have NO valid secrets');
+
+            return false;
+        }
+        Log::debug('Have valid secrets!');
+
+        return true;
     }
 
     /**
@@ -115,86 +195,6 @@ final class SecretManager
         }
 
         return (string) $token;
-    }
-
-    public static function getBaseUrl(): string
-    {
-        if (!self::hasBaseUrl()) {
-            Log::debug('No base url in getBaseUrl() session, will return config variable.');
-
-            return (string) config('importer.url');
-        }
-
-        return (string) session()->get(Constants::SESSION_BASE_URL);
-    }
-
-    /**
-     * Will verify if the user has an base URL defined (in a cookie)
-     */
-    private static function hasBaseUrl(): bool
-    {
-        return session()->has(Constants::SESSION_BASE_URL) && '' !== session()->get(Constants::SESSION_BASE_URL);
-    }
-
-    /**
-     * Will return the client ID. From a cookie if its there, otherwise from configuration.
-     */
-    public static function getClientId(): string
-    {
-        if (!self::hasClientId()) {
-            Log::debug('No client id in hasClientId() session, will return config variable.');
-
-            return (string) config('importer.client_id');
-        }
-
-        return (string) session()->get(Constants::SESSION_CLIENT_ID);
-    }
-
-    /**
-     * Will verify if the user has an client ID defined
-     */
-    private static function hasClientId(): bool
-    {
-        return session()->has(Constants::SESSION_CLIENT_ID) && '' !== (string) session()->get(Constants::SESSION_CLIENT_ID);
-    }
-
-    public static function getVanityUrl(): string
-    {
-        if (!self::hasVanityUrl()) {
-            Log::debug('No vanity url in getVanityUrl() session, will return config variable.');
-            if ('' === (string) config('importer.vanity_url')) {
-                return (string) config('importer.url');
-            }
-
-            return (string) config('importer.vanity_url');
-        }
-
-        return (string) session()->get(Constants::SESSION_VANITY_URL);
-    }
-
-    /**
-     * Will verify if the user has a vanity URL defined
-     */
-    private static function hasVanityUrl(): bool
-    {
-        return session()->has(Constants::SESSION_VANITY_URL) && '' !== session()->get(Constants::SESSION_VANITY_URL);
-    }
-
-    /**
-     * Will return true if the session / cookies hold valid secrets (access token, URLs)
-     */
-    public static function hasValidSecrets(): bool
-    {
-        Log::debug(__METHOD__);
-        // check for access token cookie. if not, redirect to flow to get it.
-        if ('' === self::getAccessToken() && !self::hasRefreshToken() && !self::hasBaseUrl()) {
-            Log::debug('Have NO valid secrets');
-
-            return false;
-        }
-        Log::debug('Have valid secrets!');
-
-        return true;
     }
 
     /**

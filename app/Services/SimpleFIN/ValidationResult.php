@@ -35,14 +35,19 @@ final readonly class ValidationResult
         private array $warnings = []
     ) {}
 
-    public function isValid(): bool
+    public function getErrorMessages(): array
     {
-        return $this->isValid;
+        return array_map(static fn ($error) => $error['message'], $this->errors);
     }
 
     public function getErrors(): array
     {
         return $this->errors;
+    }
+
+    public function getWarningMessages(): array
+    {
+        return array_map(static fn ($warning) => $warning['message'], $this->warnings);
     }
 
     public function getWarnings(): array
@@ -60,14 +65,9 @@ final readonly class ValidationResult
         return count($this->warnings) > 0;
     }
 
-    public function getErrorMessages(): array
+    public function isValid(): bool
     {
-        return array_map(static fn ($error) => $error['message'], $this->errors);
-    }
-
-    public function getWarningMessages(): array
-    {
-        return array_map(static fn ($warning) => $warning['message'], $this->warnings);
+        return $this->isValid;
     }
 
     public function toArray(): array

@@ -40,24 +40,16 @@ use JsonException;
 abstract class Request
 {
     private string $base;
-    private string $url;
     private array $parameters = [];
     private float $timeOut    = 30.0;
-
-    abstract public function get(): Response;
-
-    abstract public function post(): Response;
-
-    public function setParameters(array $parameters): void
-    {
-        Log::debug('setParameters()', $parameters);
-        $this->parameters = $parameters;
-    }
+    private string $url;
 
     public function addParameter(string $key, string $value): void
     {
         $this->parameters[$key] = $value;
     }
+
+    abstract public function post(): Response;
 
     public function removeParameter(string $key): void
     {
@@ -66,9 +58,66 @@ abstract class Request
         }
     }
 
+    public function setParameters(array $parameters): void
+    {
+        Log::debug('setParameters()', $parameters);
+        $this->parameters = $parameters;
+    }
+
     public function setTimeOut(float $timeOut): void
     {
         $this->timeOut = $timeOut;
+    }
+
+    /**
+     * @throws ImporterHttpException
+     * @throws ImporterErrorException
+     */
+    protected function authenticatedGet(): array
+    {
+        $fullUrl = sprintf('%s/%s', $this->getBase(), $this->getUrl());
+
+        if (count($this->parameters) > 0) {
+            $fullUrl = sprintf('%s?%s', $fullUrl, http_build_query($this->parameters));
+        }
+
+        Log::debug(sprintf('Enable Banking authenticatedGet(%s)', $fullUrl));
+
+        $client  = $this->getClient();
+
+        try {
+            $res = $client->request('GET', $fullUrl, ['headers' => $this->getHeaders()]);
+        } catch (ClientException|GuzzleException $e) {
+            Log::error(sprintf('[b] Enable Banking API error: %s', $e->getMessage()));
+            $statusCode                = 0;
+            $json                      = [];
+            if (method_exists($e, 'getResponse') && method_exists($e, 'hasResponse') && $e->hasResponse()) {
+                $body       = (string) $e->getResponse()->getBody();
+                $statusCode = $e->getResponse()->getStatusCode();
+                $json       = json_decode($body, true);
+                Log::error(sprintf('Response body: %s', $body));
+            }
+            $httpException             = new ImporterHttpException(sprintf('Enable Banking API error: %s', $e->getMessage()), 0, $e);
+            $httpException->statusCode = $statusCode;
+            $httpException->json       = $json;
+
+            throw $httpException;
+        }
+
+        $body    = (string) $res->getBody();
+        if (true === config('importer.log_return_json')) {
+            Log::debug(sprintf('Enable Banking raw response: %s', $body));
+        }
+
+        try {
+            $json = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new ImporterHttpException(sprintf('Could not decode JSON: %s', $e->getMessage()));
+        }
+
+        Log::debug(sprintf('Enable Banking parsed response keys: %s', implode(', ', array_keys($json ?? []))));
+
+        return $json ?? [];
     }
 
     public function getBase(): string
@@ -130,54 +179,6 @@ abstract class Request
         Log::debug('Call to getHeaders() with final headers (Authorization is removed): ', $filteredHeaders);
 
         return $headers;
-    }
-
-    /**
-     * @throws ImporterHttpException
-     * @throws ImporterErrorException
-     */
-    protected function authenticatedGet(): array
-    {
-        $fullUrl = sprintf('%s/%s', $this->getBase(), $this->getUrl());
-
-        if (count($this->parameters) > 0) {
-            $fullUrl = sprintf('%s?%s', $fullUrl, http_build_query($this->parameters));
-        }
-
-        Log::debug(sprintf('Enable Banking authenticatedGet(%s)', $fullUrl));
-
-        $client  = $this->getClient();
-
-        try {
-            $res = $client->request('GET', $fullUrl, ['headers' => $this->getHeaders()]);
-        } catch (ClientException|GuzzleException $e) {
-            Log::error(sprintf('[b] Enable Banking API error: %s', $e->getMessage()));
-            $statusCode = 0;
-            if (method_exists($e, 'getResponse') && method_exists($e, 'hasResponse') && $e->hasResponse()) {
-                $body = (string) $e->getResponse()->getBody();
-                $statusCode = $e->getResponse()->getStatusCode();
-                Log::error(sprintf('Response body: %s', $body));
-            }
-            $httpException             = new ImporterHttpException(sprintf('Enable Banking API error: %s', $e->getMessage()), 0, $e);
-            $httpException->statusCode = $statusCode;
-
-            throw $httpException;
-        }
-
-        $body    = (string) $res->getBody();
-        if (true === config('importer.log_return_json')) {
-            Log::debug(sprintf('Enable Banking raw response: %s', $body));
-        }
-
-        try {
-            $json = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $e) {
-            throw new ImporterHttpException(sprintf('Could not decode JSON: %s', $e->getMessage()));
-        }
-
-        Log::debug(sprintf('Enable Banking parsed response keys: %s', implode(', ', array_keys($json ?? []))));
-
-        return $json ?? [];
     }
 
     /**

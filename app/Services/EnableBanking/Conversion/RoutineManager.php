@@ -41,11 +41,11 @@ use Override;
 final class RoutineManager implements RoutineManagerInterface
 {
     private Configuration $configuration;
+    private array $downloaded;
+    private ImportJob $importJob;
+    private ImportJobRepository $repository;
     private GenerateTransactions $transactionGenerator;
     private TransactionProcessor $transactionProcessor;
-    private ImportJobRepository $repository;
-    private ImportJob $importJob;
-    private array $downloaded;
 
     public function __construct(ImportJob $importJob)
     {
@@ -58,14 +58,6 @@ final class RoutineManager implements RoutineManagerInterface
         $this->setConfiguration($this->importJob->getConfiguration());
     }
 
-    #[Override]
-    public function getServiceAccounts(): array
-    {
-        Log::debug(sprintf('RoutineManager.getServiceAccounts(%d)', count($this->importJob->getServiceAccounts())));
-
-        return $this->importJob->getServiceAccounts();
-    }
-
     /**
      * @throws ImporterErrorException
      */
@@ -76,6 +68,14 @@ final class RoutineManager implements RoutineManagerInterface
 
         $this->transactionProcessor->setImportJob($this->importJob);
         $this->transactionGenerator->setImportJob($this->importJob);
+    }
+
+    #[Override]
+    public function getServiceAccounts(): array
+    {
+        Log::debug(sprintf('RoutineManager.getServiceAccounts(%d)', count($this->importJob->getServiceAccounts())));
+
+        return $this->importJob->getServiceAccounts();
     }
 
     /**
@@ -151,13 +151,31 @@ final class RoutineManager implements RoutineManagerInterface
             $total += count($transactions);
         }
 
-        if (0 === $total) {
+        if (0 === $total && $this->hasEnableBankingError()) {
             Log::warning('Downloaded nothing, will return nothing.');
             $this->importJob->conversionStatus->addError(0, '[eb003]: No transactions were downloaded from Enable Banking.');
             $this->repository->saveToDisk($this->importJob);
 
             return true;
         }
+
+        return false;
+    }
+
+    private function hasEnableBankingError(): bool
+    {
+        Log::debug('Check if EnableBanking had an error before we complain about not having transactions.');
+        $errors = $this->importJob->conversionStatus->errors;
+        foreach ($errors as $array) {
+            foreach ($array as $error) {
+                if (str_contains($error, 'eb001') || str_contains($error, 'eb002')) {
+                    Log::warning('EnableBanking had download error (eb001 or eb002).');
+
+                    return true;
+                }
+            }
+        }
+        Log::debug('EnableBanking had no download error for this account.');
 
         return false;
     }

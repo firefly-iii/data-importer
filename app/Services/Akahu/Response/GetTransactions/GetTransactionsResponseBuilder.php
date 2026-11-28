@@ -32,6 +32,11 @@ final class GetTransactionsResponseBuilder
 {
     public array $transactions = [];
 
+    public function build(): GetTransactionsResponse
+    {
+        return new GetTransactionsResponse($this->transactions);
+    }
+
     public function submitPageAndGetNextCursor(array $json): ?string
     {
         if (array_key_exists('success', $json)) {
@@ -70,10 +75,5 @@ final class GetTransactionsResponseBuilder
     {
         $pageTransactions = array_map(Transaction::fromJson(...), $transactionsJson);
         array_push($this->transactions, ...$pageTransactions);
-    }
-
-    public function build(): GetTransactionsResponse
-    {
-        return new GetTransactionsResponse($this->transactions);
     }
 }

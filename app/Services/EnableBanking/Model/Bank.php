@@ -30,15 +30,15 @@ namespace App\Services\EnableBanking\Model;
  */
 final class Bank
 {
-    public string $name                   = '';
-    public string $country                = '';
-    public string $logo                   = '';
-    public string $bic                    = '';
-    public int    $maximumConsentValidity = 7_776_000; // API: maximum_consent_validity in seconds
-    public bool $beta                     = false; // API: beta flag
-    public array $psuTypes                = []; // API: psu_types (personal, business)
-    public array $authMethods             = []; // API: auth_methods
-    public array $requiredPsuHeaders      = []; // API: required_psu_headers
+    public array  $authMethods         = [];
+    public bool   $beta                = false;
+    public string $bic                 = '';
+    public string $country             = '';
+    public string $logo                = ''; // API: maximum_consent_validity in seconds
+    public int $maximumConsentValidity = 7_776_000; // API: beta flag
+    public string $name                = ''; // API: psu_types (personal, business)
+    public array $psuTypes             = []; // API: auth_methods
+    public array $requiredPsuHeaders   = []; // API: required_psu_headers
 
     public static function fromArray(array $array): self
     {

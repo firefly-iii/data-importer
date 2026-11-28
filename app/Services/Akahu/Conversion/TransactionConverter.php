@@ -39,8 +39,8 @@ final class TransactionConverter
     use CollectsAccounts;
     use DuplicateSafetyCatch;
 
-    private TransactionFetcher $transactionFetcher;
     private array $targetAccounts;
+    private TransactionFetcher $transactionFetcher;
 
     // private int $accountDecimalPlaces;
 
@@ -69,28 +69,6 @@ final class TransactionConverter
         }
 
         return $result;
-    }
-
-    public function getAccountDecimalPlaces(int $fireflyAccountId): ?int
-    {
-        $token   = SecretManager::getAccessToken();
-        $baseUrl = SecretManager::getBaseUrl();
-
-        $request = new GetAccountRequest($baseUrl, $token);
-        $request->setVerify(config('importer.connection.verify'));
-        $request->setTimeOut(config('importer.connection.timeout'));
-        $request->setId($fireflyAccountId);
-
-        try {
-            $result = $request->get();
-        } catch (ApiHttpException $e) {
-            Log::error('Could not get Firefly III account.');
-            Log::debug($e->getMessage());
-
-            return null;
-        }
-
-        return $result->getAccount()->currencyDecimalPlaces;
     }
 
     private function convertTransaction(Transaction $akahuTransaction): array
@@ -164,7 +142,7 @@ final class TransactionConverter
     private function appendWithdrawalInfo(array $fireflyTransaction, Transaction $akahuTransaction): array
     {
         $fireflyTransaction['type']             = 'withdrawal';
-        $amount                                 = $akahuTransaction->getAmount() * new Number('-1');
+        $amount                                 = null === $akahuTransaction->getAmount() ? new Number('0') : $akahuTransaction->getAmount() * new Number('-1');
         // FIXME: pull dp from api
         $fireflyTransaction['amount']           = Steam::bcstringify($amount, 2);
         $fireflyTransaction['source_id']        = $this->transactionFetcher->getFireflyAccountId();
@@ -182,5 +160,27 @@ final class TransactionConverter
         }
 
         return $fireflyTransaction;
+    }
+
+    public function getAccountDecimalPlaces(int $fireflyAccountId): ?int
+    {
+        $token   = SecretManager::getAccessToken();
+        $baseUrl = SecretManager::getBaseUrl();
+
+        $request = new GetAccountRequest($baseUrl, $token);
+        $request->setVerify(config('importer.connection.verify'));
+        $request->setTimeOut(config('importer.connection.timeout'));
+        $request->setId($fireflyAccountId);
+
+        try {
+            $result = $request->get();
+        } catch (ApiHttpException $e) {
+            Log::error('Could not get Firefly III account.');
+            Log::debug($e->getMessage());
+
+            return null;
+        }
+
+        return $result->getAccount()->currencyDecimalPlaces;
     }
 }

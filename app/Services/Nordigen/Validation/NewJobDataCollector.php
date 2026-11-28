@@ -141,11 +141,6 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
         return 'nordigen';
     }
 
-    public function validate(): MessageBag
-    {
-        return new MessageBag();
-    }
-
     public function getImportJob(): ImportJob
     {
         return $this->importJob;
@@ -154,5 +149,10 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
     public function setImportJob(ImportJob $importJob): void
     {
         $this->importJob = $importJob;
+    }
+
+    public function validate(): MessageBag
+    {
+        return new MessageBag();
     }
 }

@@ -27,15 +27,8 @@ namespace App\Services\CSV\Conversion\Routine;
 use App\Exceptions\ImporterErrorException;
 use App\Models\ImportJob;
 use App\Services\CSV\Conversion\Task\AbstractTask;
-use App\Services\Shared\Authentication\SecretManager;
-use App\Support\RequestCache;
-use GrumpyDictator\FFIIIApiSupport\Exceptions\ApiHttpException;
-use GrumpyDictator\FFIIIApiSupport\Model\Account;
-use GrumpyDictator\FFIIIApiSupport\Model\TransactionCurrency;
-use GrumpyDictator\FFIIIApiSupport\Request\GetAccountRequest;
-use GrumpyDictator\FFIIIApiSupport\Request\GetCurrencyRequest;
-use GrumpyDictator\FFIIIApiSupport\Response\GetAccountResponse;
-use GrumpyDictator\FFIIIApiSupport\Response\GetCurrencyResponse;
+use App\Services\Shared\Import\Routine\GetsDefaultAccount;
+use App\Services\Shared\Import\Routine\GetsPrimaryCurrency;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -43,10 +36,11 @@ use Illuminate\Support\Facades\Log;
  */
 final class PseudoTransactionProcessor
 {
-    private Account $defaultAccount;
-    private TransactionCurrency $primaryCurrency;
-    private array $tasks;
+    use GetsDefaultAccount;
+    use GetsPrimaryCurrency;
+
     private ImportJob $importJob;
+    private array $tasks;
 
     /**
      * PseudoTransactionProcessor constructor.
@@ -70,67 +64,6 @@ final class PseudoTransactionProcessor
     public function setImportJob(ImportJob $importJob): void
     {
         $this->importJob = $importJob;
-    }
-
-    /**
-     * @throws ImporterErrorException
-     */
-    private function getDefaultAccount(?int $accountId): void
-    {
-        $url      = SecretManager::getBaseUrl();
-        $token    = SecretManager::getAccessToken();
-        $cacheKey = sprintf('%s-%s-%s', $url, $accountId, 'getDefaultAccount');
-
-        if (null !== $accountId) {
-            // in cache perhaps?
-            $inCache              = RequestCache::hasKeyInCache($cacheKey, $token);
-            if ($inCache) {
-                $this->defaultAccount = RequestCache::get($cacheKey, $token);
-
-                return;
-            }
-
-            $accountRequest       = new GetAccountRequest($url, $token);
-            $accountRequest->setVerify(config('importer.connection.verify'));
-            $accountRequest->setTimeOut(config('importer.connection.timeout'));
-            $accountRequest->setId($accountId);
-
-            try {
-                /** @var GetAccountResponse $result */
-                $result = $accountRequest->get();
-            } catch (ApiHttpException $e) {
-                Log::error(sprintf('[%s]: %s', config('importer.version'), $e->getMessage()));
-
-                throw new ImporterErrorException(sprintf('The default account in your configuration file (%d) does not exist.', $accountId));
-            }
-            $this->defaultAccount = $result->getAccount();
-            RequestCache::set($cacheKey, $token, $this->defaultAccount);
-        }
-    }
-
-    /**
-     * @throws ImporterErrorException
-     */
-    private function getPrimaryCurrency(): void
-    {
-        $url             = SecretManager::getBaseUrl();
-        $token           = SecretManager::getAccessToken();
-
-        $currencyRequest = new GetCurrencyRequest($url, $token);
-        $currencyRequest->setVerify(config('importer.connection.verify'));
-        $currencyRequest->setTimeOut(config('importer.connection.timeout'));
-        $currencyRequest->setCode('primary');
-
-        try {
-            /** @var GetCurrencyResponse $result */
-            $result                = $currencyRequest->get();
-            $this->primaryCurrency = $result->getCurrency();
-        } catch (ApiHttpException $e) {
-            Log::error(sprintf('[%s]: %s', config('importer.version'), $e->getMessage()));
-
-            throw new ImporterErrorException('The primary currency could not be loaded.');
-        }
-        Log::debug(sprintf('Currency found, default currency is assumed to be "%s" (#%d)', $this->primaryCurrency->code, $this->primaryCurrency->id));
     }
 
     public function processPseudo(array $lines): array

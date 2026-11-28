@@ -31,6 +31,7 @@ use App\Services\Shared\Authentication\SecretManager;
 use App\Services\Shared\Configuration\Configuration;
 use Carbon\Carbon;
 use GrumpyDictator\FFIIIApiSupport\Exceptions\ApiHttpException;
+use GrumpyDictator\FFIIIApiSupport\Model\Account;
 use GrumpyDictator\FFIIIApiSupport\Model\Transaction;
 use GrumpyDictator\FFIIIApiSupport\Model\TransactionGroup;
 use GrumpyDictator\FFIIIApiSupport\Request\GetCountTransactionsRequest;
@@ -56,13 +57,39 @@ final class ApiSubmitter
     private bool $addTag;
     private Configuration $configuration;
     private bool $createdTag;
+    private ImportJob $importJob;
     private array $mapping;
-    private string $tag;
+    private ImportJobRepository $repository;
     private array $roles;
+    private string $tag;
     private string $tagDate;
     private string $vanityURL;
-    private ImportJob $importJob;
-    private ImportJobRepository $repository;
+
+    public function finishBatch(): void
+    {
+        Log::debug('Will now instruct Firefly III to finish the batch.');
+        $url     = SecretManager::getBaseUrl();
+        $token   = SecretManager::getAccessToken();
+        $request = new PostFinishBatchRequest($url, $token, $this->configuration->isRules());
+        $request->setVerify(config('importer.connection.verify'));
+        $request->setTimeOut(config('importer.connection.timeout'));
+
+        try {
+            /** @var PostFinishBatchResponse $response */
+            $response = $request->post();
+        } catch (ApiHttpException $e) {
+            Log::error(sprintf('Could not finish batch: %s', $e->getMessage()));
+            $this->importJob->submissionStatus->addWarning(0, 'Could not finish batch, but that\'s OK.');
+
+            return;
+        }
+        Log::debug('Done instructing Firefly III to finish the batch.');
+    }
+
+    public function getImportJob(): ImportJob
+    {
+        return $this->importJob;
+    }
 
     public function setImportJob(ImportJob $importJob): void
     {
@@ -75,11 +102,6 @@ final class ApiSubmitter
         // FIXME remove this line to crash the submission routine without the user getting an error,
         $this->addTag        = $this->configuration->isAddImportTag();
         $this->importJob     = $importJob;
-    }
-
-    public function getImportJob(): ImportJob
-    {
-        return $this->importJob;
     }
 
     /**
@@ -215,8 +237,8 @@ final class ApiSubmitter
                 ));
                 $message = sprintf(
                     '[a115]: There is already a transaction with %s "%s" (<a href="%s/transactions/show/%d">%s</a>, %s %s).',
-                    $field,
-                    $value,
+                    e($field),
+                    e($value),
                     $this->vanityURL,
                     $searchResult['id'],
                     e($searchResult['description']),
@@ -467,17 +489,45 @@ final class ApiSubmitter
                         unset($transaction['destination_name'], $transaction['destination_iban']);
 
                         $transaction['destination_id'] = $this->mapping[0][$destination];
-                        Log::debug(sprintf('Replaced destination name "%s" with a reference to account id #%d', $destination, $this->mapping[0][$destination]));
+                        Log::debug(sprintf(
+                            'Replaced destination name "%s" with a reference to account id #%d (destination_id)',
+                            $destination,
+                            $this->mapping[0][$destination]
+                        ));
                     }
                 }
                 if ('deposit' === $transaction['type']) {
                     // replace source_name with source_id
                     $source = $transaction['source_name'] ?? '';
                     if (array_key_exists($source, $this->mapping[0])) {
-                        unset($transaction['source_name'], $transaction['source_iban']);
-
+                        $oldSourceId              = $transaction['source_id'] ?? null;
+                        // set ID, then detect combi:
                         $transaction['source_id'] = $this->mapping[0][$source];
-                        Log::debug(sprintf('Replaced source name "%s" with a reference to account id #%d', $source, $this->mapping[0][$source]));
+                        $combination              = $this->getAccountCombination($transaction);
+                        if ('expense-asset' === $combination) {
+                            // invalid combination, restore old values.
+                            // use the name from the mapped account if present.
+                            $appAccount                 = $this->findApplicationAccountById((int) $this->mapping[0][$source]);
+
+                            $transaction['source_id']   = $oldSourceId;
+                            $transaction['source_name'] = $appAccount->name ?? $transaction['source_name'];
+
+                            Log::warning(sprintf(
+                                'Out of cheese error: invalid combination "%s" detected, so source_id was restored to "%s" and source_name is set to "%s".',
+                                $combination,
+                                $oldSourceId,
+                                $transaction['source_name']
+                            ));
+                        }
+                        if ('expense-asset' !== $combination) {
+                            // valid combination, continue.
+                            unset($transaction['destination_name'], $transaction['destination_iban']);
+                            Log::debug(sprintf(
+                                'Replaced source name "%s" with a reference to account id #%d (source_id)',
+                                $source,
+                                $this->mapping[0][$source]
+                            ));
+                        }
                     }
                 }
                 if ('' === trim((string) ($transaction['description'] ?? ''))) {
@@ -485,12 +535,15 @@ final class ApiSubmitter
                 }
                 $line['transactions'][$index] = $this->updateTransactionType($transaction);
             }
+
+            return $line;
         }
+        Log::debug('Configuration has NO mapping, nothing was changed.');
 
         return $line;
     }
 
-    private function updateTransactionType(array $transaction): array
+    private function getAccountCombination(array $transaction): string
     {
         if (array_key_exists('source_id', $transaction) && array_key_exists('destination_id', $transaction)) {
             Log::debug('Transaction has source_id/destination_id');
@@ -498,7 +551,33 @@ final class ApiSubmitter
             $destinationId   = (int) $transaction['destination_id'];
             $sourceType      = $this->accountInfo[$sourceId] ?? 'unknown';
             $destinationType = $this->accountInfo[$destinationId] ?? 'unknown';
-            $combi           = sprintf('%s-%s', $sourceType, $destinationType);
+
+            return sprintf('%s-%s', $sourceType, $destinationType);
+        }
+
+        return '';
+    }
+
+    private function findApplicationAccountById(int $source): ?Account
+    {
+        $all = $this->importJob->getApplicationAccounts();
+        foreach ($all as $accounts) {
+            /** @var Account $account */
+            foreach ($accounts as $account) {
+                if ($account->id === $source) {
+                    return $account;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private function updateTransactionType(array $transaction): array
+    {
+        if (array_key_exists('source_id', $transaction) && array_key_exists('destination_id', $transaction)) {
+            Log::debug('Transaction has source_id/destination_id');
+            $combi = $this->getAccountCombination($transaction);
             Log::debug(sprintf('Account type combination is "%s"', $combi));
             if ('asset-asset' === $combi) {
                 Log::debug('Both accounts are assets, so this transaction is a transfer.');
@@ -653,26 +732,5 @@ final class ApiSubmitter
     public function setAccountInfo(array $accountInfo): void
     {
         $this->accountInfo = $accountInfo;
-    }
-
-    public function finishBatch(): void
-    {
-        Log::debug('Will now instruct Firefly III to finish the batch.');
-        $url     = SecretManager::getBaseUrl();
-        $token   = SecretManager::getAccessToken();
-        $request = new PostFinishBatchRequest($url, $token, $this->configuration->isRules());
-        $request->setVerify(config('importer.connection.verify'));
-        $request->setTimeOut(config('importer.connection.timeout'));
-
-        try {
-            /** @var PostFinishBatchResponse $response */
-            $response = $request->post();
-        } catch (ApiHttpException $e) {
-            Log::error(sprintf('Could not finish batch: %s', $e->getMessage()));
-            $this->importJob->submissionStatus->addWarning(0, 'Could not finish batch, but that\'s OK.');
-
-            return;
-        }
-        Log::debug('Done instructing Firefly III to finish the batch.');
     }
 }

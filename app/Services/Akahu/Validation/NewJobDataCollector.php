@@ -77,9 +77,9 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
         return $messages;
     }
 
-    public function validate(): MessageBag
+    public function getFlowName(): string
     {
-        return new MessageBag();
+        return 'akahu';
     }
 
     public function getImportJob(): ImportJob
@@ -92,8 +92,8 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
         $this->importJob = $importJob;
     }
 
-    public function getFlowName(): string
+    public function validate(): MessageBag
     {
-        return 'akahu';
+        return new MessageBag();
     }
 }

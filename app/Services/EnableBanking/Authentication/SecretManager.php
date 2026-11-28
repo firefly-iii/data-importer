@@ -37,17 +37,11 @@ final class SecretManager
     public const string EB_PRIVATE_KEY = 'enable_banking_private_key';
 
     /**
-     * Get the App ID from session, returns empty string if not found or on exception
+     * Check if application ID is available (from session or config)
      */
-    private static function getSessionAppId(): string
+    public static function hasAppIdAvailable(): bool
     {
-        try {
-            $id = (string) session()->get(self::EB_APP_ID);
-        } catch (ContainerExceptionInterface|NotFoundExceptionInterface) {
-            $id = '';
-        }
-
-        return $id;
+        return '' !== self::getAppId();
     }
 
     /**
@@ -69,17 +63,25 @@ final class SecretManager
     }
 
     /**
-     * Get the Private Key from session, returns empty string if not found or on exception
+     * Get the App ID from session, returns empty string if not found or on exception
      */
-    private static function getSessionPrivateKey(): string
+    private static function getSessionAppId(): string
     {
         try {
-            $key = (string) session()->get(self::EB_PRIVATE_KEY);
+            $id = (string) session()->get(self::EB_APP_ID);
         } catch (ContainerExceptionInterface|NotFoundExceptionInterface) {
-            $key = '';
+            $id = '';
         }
 
-        return $key;
+        return $id;
+    }
+
+    /**
+     * Check if private key is available (from session or config)
+     */
+    public static function hasPrivateKeyAvailable(): bool
+    {
+        return '' !== self::getPrivateKey();
     }
 
     /**
@@ -128,6 +130,20 @@ final class SecretManager
         return $sessionKey;
     }
 
+    /**
+     * Get the Private Key from session, returns empty string if not found or on exception
+     */
+    private static function getSessionPrivateKey(): string
+    {
+        try {
+            $key = (string) session()->get(self::EB_PRIVATE_KEY);
+        } catch (ContainerExceptionInterface|NotFoundExceptionInterface) {
+            $key = '';
+        }
+
+        return $key;
+    }
+
     private static function isBase64(string $string): bool
     {
         if (!preg_match('/^[a-zA-Z0-9\/\r\n+]*={0,2}$/', $string)) {
@@ -145,22 +161,6 @@ final class SecretManager
         }
 
         return true;
-    }
-
-    /**
-     * Check if application ID is available (from session or config)
-     */
-    public static function hasAppIdAvailable(): bool
-    {
-        return '' !== self::getAppId();
-    }
-
-    /**
-     * Check if private key is available (from session or config)
-     */
-    public static function hasPrivateKeyAvailable(): bool
-    {
-        return '' !== self::getPrivateKey();
     }
 
     /**

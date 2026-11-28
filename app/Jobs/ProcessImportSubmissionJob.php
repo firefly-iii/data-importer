@@ -46,15 +46,15 @@ final class ProcessImportSubmissionJob implements ShouldQueue
     use SerializesModels;
 
     /**
+     * The maximum number of seconds the job can run for.
+     */
+    public int $timeout = 1800;
+
+    /**
      * The number of times the job may be attempted.
      */
     public int $tries   = 1;
     private ImportJobRepository $repository;
-
-    /**
-     * The maximum number of seconds the job can run for.
-     */
-    public int $timeout = 1800;
 
     /**
      * Create a new job instance.
@@ -69,6 +69,17 @@ final class ProcessImportSubmissionJob implements ShouldQueue
         $this->importJob->refreshInstanceIdentifier();
         $this->repository = new ImportJobRepository();
         $this->repository->saveToDisk($this->importJob);
+    }
+
+    /**
+     * Handle a job failure.
+     */
+    public function failed(Throwable $exception): void
+    {
+        Log::error('ProcessImportSubmissionJob marked as failed', ['identifier' => $this->importJob->identifier, 'exception' => $exception->getMessage()]);
+
+        // Ensure error status is set even if job fails catastrophically
+        $this->importJob->submissionStatus->setStatus(SubmissionStatus::SUBMISSION_ERRORED);
     }
 
     /**
@@ -125,16 +136,5 @@ final class ProcessImportSubmissionJob implements ShouldQueue
             // Re-throw to mark job as failed
             throw $e;
         }
-    }
-
-    /**
-     * Handle a job failure.
-     */
-    public function failed(Throwable $exception): void
-    {
-        Log::error('ProcessImportSubmissionJob marked as failed', ['identifier' => $this->importJob->identifier, 'exception' => $exception->getMessage()]);
-
-        // Ensure error status is set even if job fails catastrophically
-        $this->importJob->submissionStatus->setStatus(SubmissionStatus::SUBMISSION_ERRORED);
     }
 }

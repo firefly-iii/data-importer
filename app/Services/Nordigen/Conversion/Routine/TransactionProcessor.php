@@ -52,10 +52,10 @@ final class TransactionProcessor
 
     private array $accounts               = [];
     private Configuration $configuration;
+    private ImportJob $importJob;
     private ?Carbon $notAfter             = null;
     private ?Carbon $notBefore            = null;
-    private ImportJob $importJob;
-    private array $rateLimits             = [];
+    private array       $rateLimits       = [];
 
     /**
      * @throws ImporterErrorException
@@ -265,11 +265,6 @@ final class TransactionProcessor
         return $this->importJob;
     }
 
-    public function getRateLimits(): array
-    {
-        return $this->rateLimits;
-    }
-
     public function setImportJob(ImportJob $importJob): void
     {
         Log::debug('setImportJob in TransactionProcessor.');
@@ -277,5 +272,10 @@ final class TransactionProcessor
         $this->repository    = new ImportJobRepository();
         $this->importJob     = $importJob;
         $this->configuration = $importJob->getConfiguration();
+    }
+
+    public function getRateLimits(): array
+    {
+        return $this->rateLimits;
     }
 }

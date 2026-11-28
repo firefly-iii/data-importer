@@ -71,48 +71,6 @@ trait CollectsAccounts
         return $return;
     }
 
-    protected function collectExpenseAccounts(): array
-    {
-        Log::debug(sprintf('[%s] Now in %s', config('importer.version'), __METHOD__));
-
-        try {
-            $set1 = $this->collectAccounts('expense');
-        } catch (ApiHttpException $e) {
-            Log::error(sprintf('Could not collect expense accounts: %s', $e->getMessage()));
-            $set1 = [];
-        }
-
-        $return = [];
-        foreach ($set1 as $key => $value) {
-            if (is_string($key) && !array_key_exists($key, $return)) {
-                $return[$key] = $value;
-            }
-        }
-
-        return $return;
-    }
-
-    protected function collectRevenueAccounts(): array
-    {
-        Log::debug(sprintf('[%s] Now in %s', config('importer.version'), __METHOD__));
-
-        try {
-            $set1 = $this->collectAccounts('revenue');
-        } catch (ApiHttpException $e) {
-            Log::error(sprintf('Could not collect revenue accounts: %s', $e->getMessage()));
-            $set1 = [];
-        }
-
-        $return = [];
-        foreach ($set1 as $key => $value) {
-            if (is_string($key) && !array_key_exists($key, $return)) {
-                $return[$key] = $value;
-            }
-        }
-
-        return $return;
-    }
-
     /**
      * @throws ApiHttpException
      */
@@ -136,8 +94,9 @@ trait CollectsAccounts
         /** @var Account $entry */
         foreach ($result as $entry) {
             Log::debug(sprintf('Processing account #%d ("%s") with type "%s"', $entry->id, $entry->name, $entry->type));
-            $type   = $entry->type;
-            $iban   = (string) $entry->iban;
+            $type          = $entry->type;
+            $iban          = (string) $entry->iban;
+            $accountNumber = sprintf('%s.', (string) $entry->accountNumber);
 
             // For expense and revenue accounts, use account ID as key since they don't usually have IBANs
             if (in_array($type, ['expense', 'revenue'], true)) {
@@ -149,19 +108,15 @@ trait CollectsAccounts
             }
 
             // For asset/liability accounts, continue with IBAN-based logic
-            if ('' === $iban) {
-                Log::debug(sprintf('Account #%d ("%s") has no IBAN, skipping saving it under its IBAN.', $entry->id, $entry->name));
-
-                continue;
-            }
-            $iban   = $this->filterSpaces($iban);
-            $number = sprintf('%s.', $entry->number);
-            if ('.' !== $number) {
-                $number       = $this->filterSpaces((string) $entry->number);
-                $key          = sprintf('nr_%s', $number);
+            $iban          = $this->filterSpaces($iban);
+            if ('.' !== $accountNumber) {
+                // account has an account number.
+                $accountNumber = $this->filterSpaces((string) $entry->number);
+                $key           = sprintf('nr_%s', $accountNumber);
                 Log::debug(sprintf('Collected account nr "%s" (%s) under ID #%d', $key, $entry->type, $entry->id));
-                $return[$key] = ['id' => $entry->id, 'type' => $entry->type, 'name' => $entry->name, 'number' => $entry->number];
+                $return[$key]  = ['id' => $entry->id, 'type' => $entry->type, 'name' => $entry->name, 'number' => $entry->number];
             }
+
             // #10546 include expense and revenue accounts in the IBAN list, unless entry already exist.
             if (array_key_exists($iban, $return) && in_array($type, ['expense', 'revenue'], true)) {
                 Log::debug(sprintf('Refuse to let expense/revenue account IBAN "%s" overrule existing IBAN entry.', $iban));
@@ -236,5 +191,47 @@ trait CollectsAccounts
         ];
 
         return str_replace($search, '', $iban);
+    }
+
+    protected function collectExpenseAccounts(): array
+    {
+        Log::debug(sprintf('[%s] Now in %s', config('importer.version'), __METHOD__));
+
+        try {
+            $set1 = $this->collectAccounts('expense');
+        } catch (ApiHttpException $e) {
+            Log::error(sprintf('Could not collect expense accounts: %s', $e->getMessage()));
+            $set1 = [];
+        }
+
+        $return = [];
+        foreach ($set1 as $key => $value) {
+            if (is_string($key) && !array_key_exists($key, $return)) {
+                $return[$key] = $value;
+            }
+        }
+
+        return $return;
+    }
+
+    protected function collectRevenueAccounts(): array
+    {
+        Log::debug(sprintf('[%s] Now in %s', config('importer.version'), __METHOD__));
+
+        try {
+            $set1 = $this->collectAccounts('revenue');
+        } catch (ApiHttpException $e) {
+            Log::error(sprintf('Could not collect revenue accounts: %s', $e->getMessage()));
+            $set1 = [];
+        }
+
+        $return = [];
+        foreach ($set1 as $key => $value) {
+            if (is_string($key) && !array_key_exists($key, $return)) {
+                $return[$key] = $value;
+            }
+        }
+
+        return $return;
     }
 }

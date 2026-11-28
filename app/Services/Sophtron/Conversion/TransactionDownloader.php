@@ -80,6 +80,11 @@ final class TransactionDownloader
         return $transactions;
     }
 
+    public function getImportJob(): ImportJob
+    {
+        return $this->importJob;
+    }
+
     private function processAccount(string $importServiceAccountId, int $applicationAccountId): array
     {
         Log::debug(sprintf('Processing account "%s"', $importServiceAccountId));
@@ -114,10 +119,5 @@ final class TransactionDownloader
         }
 
         return $return;
-    }
-
-    public function getImportJob(): ImportJob
-    {
-        return $this->importJob;
     }
 }

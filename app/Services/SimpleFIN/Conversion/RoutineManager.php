@@ -41,9 +41,9 @@ final class RoutineManager implements RoutineManagerInterface
 {
     use CreatesAccounts;
 
+    private ImportJob $importJob;
     private readonly SimpleFINService $simpleFINService;
     private readonly TransactionTransformer $transformer;
-    private ImportJob $importJob;
 
     /**
      * RoutineManager constructor.
@@ -57,6 +57,11 @@ final class RoutineManager implements RoutineManagerInterface
         $this->importJob        = $importJob;
         $this->importJob->refreshInstanceIdentifier();
         $this->simpleFINService->setConfiguration($this->importJob->getConfiguration());
+    }
+
+    public function getImportJob(): ImportJob
+    {
+        return $this->importJob;
     }
 
     #[Override]
@@ -87,12 +92,13 @@ final class RoutineManager implements RoutineManagerInterface
         $allAccountIds                 = [];
 
         /**
-         * @var string $importServiceAccountId
-         * @var int    $applicationAccountId
+         * @var int|string $importServiceAccountId
+         * @var int        $applicationAccountId
          */
         foreach ($accounts as $importServiceAccountId => $applicationAccountId) {
+            $importServiceAccountId = (string) $importServiceAccountId;
             Log::debug(sprintf('Now testing account "%s": #%d', $importServiceAccountId, $applicationAccountId));
-            $res = $this->isValidAccount($importServiceAccountId, $applicationAccountId);
+            $res                    = $this->isValidAccount($importServiceAccountId, $applicationAccountId);
             if ($res) {
                 Log::debug(sprintf('Account "%s": #%d is a valid account, will download from.', $importServiceAccountId, $applicationAccountId));
                 $allAccountIds[$applicationAccountId] = $importServiceAccountId;
@@ -152,7 +158,16 @@ final class RoutineManager implements RoutineManagerInterface
         // $transactions        = [];
         // $accountTransactions now contains raw transaction data arrays (from SimpleFIN JSON)
 
+        // The SimpleFIN response contains every account on the bridge, not only the requested ones.
+        $validIds        = array_map('strval', $allAccountIds);
         foreach ($allTransactions as $importServiceAccountId => $transactions) {
+            $importServiceAccountId  = (string) $importServiceAccountId;
+            if (!in_array($importServiceAccountId, $validIds, true)) {
+                Log::debug(sprintf('Account "%s" skipped, skipping its %d transaction(s).', $importServiceAccountId, count($transactions)));
+
+                continue;
+            }
+
             /** @var null|Account $currentSimpleFINAccount */
             $currentSimpleFINAccount = array_find(
                 $this->existingServiceAccounts,
@@ -192,10 +207,5 @@ final class RoutineManager implements RoutineManagerInterface
         Log::debug(sprintf('Will return %d parsed and processed transactions.', count($return)));
 
         return $return;
-    }
-
-    public function getImportJob(): ImportJob
-    {
-        return $this->importJob;
     }
 }

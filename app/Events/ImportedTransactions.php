@@ -39,8 +39,8 @@ final class ImportedTransactions
     public string $configurationFile = '';
     public array  $errors            = [];
     public array  $messages          = [];
-    public array  $warnings          = [];
     public array $rateLimits;
+    public array $warnings           = [];
 
     public function __construct(string $configurationFile, array $messages, array $warnings, array $errors, array $rateLimits)
     {

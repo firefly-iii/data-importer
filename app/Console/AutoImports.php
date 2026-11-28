@@ -125,16 +125,6 @@ trait AutoImports
         return strtolower($parts[count($parts) - 1]);
     }
 
-    private function getExtensionLength(string $file): int
-    {
-        $parts = explode('.', $file);
-        if (1 === count($parts)) {
-            return 0;
-        }
-
-        return strlen($parts[count($parts) - 1]) + 1;
-    }
-
     private function getJsonConfiguration(string $directory, string $file): ?string
     {
         $extensionLength = $this->getExtensionLength($file);
@@ -157,6 +147,16 @@ trait AutoImports
         $this->warn(sprintf('Cannot find JSON file "%s" nor fallback file expected to go with file "%s". This file will be ignored.', $jsonFile, $file));
 
         return null;
+    }
+
+    private function getExtensionLength(string $file): int
+    {
+        $parts = explode('.', $file);
+        if (1 === count($parts)) {
+            return 0;
+        }
+
+        return strlen($parts[count($parts) - 1]) + 1;
     }
 
     private function getFallbackConfig(string $directory): ?string
@@ -424,6 +424,34 @@ trait AutoImports
         }
     }
 
+    protected function isNothingDownloaded(): bool
+    {
+        foreach ($this->importJob->conversionStatus->errors as $errors) {
+            if (array_any($errors, static fn ($error) => str_contains((string) $error, '[a111]'))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function isExpiredAgreement(): bool
+    {
+        foreach ($this->importJob->conversionStatus->errors as $errors) {
+            if (array_any($errors, static fn ($error) => str_contains((string) $error, 'EUA') && str_contains((string) $error, 'expired'))) {
+                return true;
+            }
+            if (array_any(
+                $errors,
+                static fn ($error) => str_contains((string) $error, 'a112') || str_contains((string) $error, 'a113') || str_contains((string) $error, 'a114')
+            )) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function startImportFromImportJob(): void
     {
         Log::debug(sprintf('Now at %s', __METHOD__));
@@ -654,33 +682,5 @@ trait AutoImports
         $errors                = array_merge($this->importJob->conversionStatus->errors, $this->importJob->submissionStatus->errors);
 
         event(new ImportedTransactions(basename($jsonFile), $messages, $warnings, $errors, $this->conversionRateLimits));
-    }
-
-    protected function isNothingDownloaded(): bool
-    {
-        foreach ($this->importJob->conversionStatus->errors as $errors) {
-            if (array_any($errors, static fn ($error) => str_contains((string) $error, '[a111]'))) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    protected function isExpiredAgreement(): bool
-    {
-        foreach ($this->importJob->conversionStatus->errors as $errors) {
-            if (array_any($errors, static fn ($error) => str_contains((string) $error, 'EUA') && str_contains((string) $error, 'expired'))) {
-                return true;
-            }
-            if (array_any(
-                $errors,
-                static fn ($error) => str_contains((string) $error, 'a112') || str_contains((string) $error, 'a113') || str_contains((string) $error, 'a114')
-            )) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

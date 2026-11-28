@@ -43,27 +43,6 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
         $this->repository = new ImportJobRepository();
     }
 
-    public function getFlowName(): string
-    {
-        return 'lunchflow';
-    }
-
-    public function getImportJob(): ImportJob
-    {
-        return $this->importJob;
-    }
-
-    public function setImportJob(ImportJob $importJob): void
-    {
-        $importJob->refreshInstanceIdentifier();
-        $this->importJob = $importJob;
-    }
-
-    public function validate(): MessageBag
-    {
-        return new MessageBag();
-    }
-
     public function collectAccounts(): MessageBag
     {
         $return     = [];
@@ -88,6 +67,27 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
         }
         $this->importJob->setServiceAccounts($return);
 
+        return new MessageBag();
+    }
+
+    public function getFlowName(): string
+    {
+        return 'lunchflow';
+    }
+
+    public function getImportJob(): ImportJob
+    {
+        return $this->importJob;
+    }
+
+    public function setImportJob(ImportJob $importJob): void
+    {
+        $importJob->refreshInstanceIdentifier();
+        $this->importJob = $importJob;
+    }
+
+    public function validate(): MessageBag
+    {
         return new MessageBag();
     }
 }

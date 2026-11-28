@@ -47,13 +47,12 @@ final class RoutineManager implements RoutineManagerInterface
     use CreatesAccounts;
 
     private Configuration $configuration;
+    private array $downloaded;
+    private ImportJob $importJob;
+    private array $rateLimits = [];
     private FilterTransactions $transactionFilter;
     private GenerateTransactions $transactionGenerator;
     private TransactionProcessor $transactionProcessor;
-    private ImportJob $importJob;
-    private array $rateLimits = [];
-
-    private array $downloaded;
 
     public function __construct(ImportJob $importJob)
     {
@@ -65,14 +64,6 @@ final class RoutineManager implements RoutineManagerInterface
         $this->importJob            = $importJob;
         $this->importJob->refreshInstanceIdentifier();
         $this->setConfiguration($this->importJob->getConfiguration());
-    }
-
-    #[Override]
-    public function getServiceAccounts(): array
-    {
-        Log::debug(sprintf('RoutineManager.getServiceAccounts(%d)', count($this->importJob->getServiceAccounts())));
-
-        return $this->importJob->getServiceAccounts();
     }
 
     /**
@@ -90,6 +81,14 @@ final class RoutineManager implements RoutineManagerInterface
         // share config
         $this->transactionProcessor->setImportJob($this->importJob);
         $this->transactionGenerator->setImportJob($this->importJob);
+    }
+
+    #[Override]
+    public function getServiceAccounts(): array
+    {
+        Log::debug(sprintf('RoutineManager.getServiceAccounts(%d)', count($this->importJob->getServiceAccounts())));
+
+        return $this->importJob->getServiceAccounts();
     }
 
     /**

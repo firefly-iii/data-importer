@@ -50,6 +50,22 @@ use Ramsey\Uuid\Uuid;
 
 final class ImportJobRepository
 {
+    public static function convertString(string $content): string
+    {
+        $encoding = mb_detect_encoding($content, config('importer.encoding'), true);
+        if (false === $encoding) {
+            Log::warning('Tried to detect encoding but could not find valid encoding. Assume UTF-8.');
+
+            return $content;
+        }
+        if ('ASCII' === $encoding || 'UTF-8' === $encoding) {
+            return $content;
+        }
+        Log::warning(sprintf('Content is detected as "%s" and will be converted to UTF-8. Your milage may vary.', $encoding));
+
+        return mb_convert_encoding($content, 'UTF-8', $encoding);
+    }
+
     public function create(): ImportJob
     {
         $importJob = ImportJob::createNew();
@@ -59,6 +75,37 @@ final class ImportJobRepository
         Log::debug(sprintf('Created new import job with key "%s"', $importJob->identifier));
 
         return $importJob;
+    }
+
+    public function saveToDisk(ImportJob $importJob): void
+    {
+        $disk = $this->getDisk();
+        $path = sprintf('%s.json', $importJob->identifier);
+        if ($disk->exists($path)) {
+            $content = trim((string) $disk->get($path));
+            if ('' !== $content) {
+                $valid = json_validate($content);
+                if ($valid) {
+                    $json               = json_decode($content, true);
+                    $oldInstanceCounter = $json['instance_counter'];
+                    $newInstanceCounter = $importJob->getInstanceCounter();
+                    if ($oldInstanceCounter > $newInstanceCounter) {
+                        throw new ImporterErrorException(sprintf(
+                            'Cowardly refuse to overwrite current (#%d) import job file with given (#%d).',
+                            $oldInstanceCounter,
+                            $newInstanceCounter
+                        ));
+                    }
+                }
+            }
+        }
+        Log::debug(sprintf('Saved import job with key "%s" to disk.', $importJob->identifier));
+        $disk->put($path, $importJob->toString());
+    }
+
+    private function getDisk(): Filesystem|LocalFilesystemAdapter
+    {
+        return Storage::disk('import-jobs');
     }
 
     public function deleteImportJob(ImportJob $importJob): void
@@ -89,32 +136,6 @@ final class ImportJobRepository
         // Log::debug(sprintf('Found import job with identifier "%s"', $identifier));
 
         return ImportJob::createFromJson($content);
-    }
-
-    public function saveToDisk(ImportJob $importJob): void
-    {
-        $disk = $this->getDisk();
-        $path = sprintf('%s.json', $importJob->identifier);
-        if ($disk->exists($path)) {
-            $content = trim((string) $disk->get($path));
-            if ('' !== $content) {
-                $valid = json_validate($content);
-                if ($valid) {
-                    $json               = json_decode($content, true);
-                    $oldInstanceCounter = $json['instance_counter'];
-                    $newInstanceCounter = $importJob->getInstanceCounter();
-                    if ($oldInstanceCounter > $newInstanceCounter) {
-                        throw new ImporterErrorException(sprintf(
-                            'Cowardly refuse to overwrite current (#%d) import job file with given (#%d).',
-                            $oldInstanceCounter,
-                            $newInstanceCounter
-                        ));
-                    }
-                }
-            }
-        }
-        Log::debug(sprintf('Saved import job with key "%s" to disk.', $importJob->identifier));
-        $disk->put($path, $importJob->toString());
     }
 
     public function markAs(ImportJob $importJob, string $state): ImportJob
@@ -247,59 +268,6 @@ final class ImportJobRepository
         return $messageBag;
     }
 
-    public static function convertString(string $content): string
-    {
-        $encoding = mb_detect_encoding($content, config('importer.encoding'), true);
-        if (false === $encoding) {
-            Log::warning('Tried to detect encoding but could not find valid encoding. Assume UTF-8.');
-
-            return $content;
-        }
-        if ('ASCII' === $encoding || 'UTF-8' === $encoding) {
-            return $content;
-        }
-        Log::warning(sprintf('Content is detected as "%s" and will be converted to UTF-8. Your milage may vary.', $encoding));
-
-        return mb_convert_encoding($content, 'UTF-8', $encoding);
-    }
-
-    public function setConfigurationString(ImportJob $importJob, string $configFileContent): ImportJob
-    {
-        $importJob->setConfigurationString($configFileContent);
-        $this->saveToDisk($importJob);
-
-        return $importJob;
-    }
-
-    public function setFlow(ImportJob $importJob, string $flow): ImportJob
-    {
-        $importJob->setFlow($flow);
-        $this->saveToDisk($importJob);
-
-        return $importJob;
-    }
-
-    public function setImportableFileString(ImportJob $importJob, string $importableFileContent): ImportJob
-    {
-        $importJob->setImportableFileString($importableFileContent);
-        $this->saveToDisk($importJob);
-
-        return $importJob;
-    }
-
-    private function getDisk(): Filesystem|LocalFilesystemAdapter
-    {
-        return Storage::disk('import-jobs');
-    }
-
-    private function setConfiguration(ImportJob $importJob, Configuration $configuration): ImportJob
-    {
-        $importJob->setConfiguration($configuration);
-        $this->saveToDisk($importJob);
-
-        return $importJob;
-    }
-
     /**
      * @throws ApiHttpException
      */
@@ -308,6 +276,7 @@ final class ImportJobRepository
         Log::debug(sprintf('Now in %s', __METHOD__));
         $accounts = [Constants::ASSET_ACCOUNTS => [], Constants::LIABILITIES => []];
         $url      = null;
+        $token    = null;
 
         try {
             $url           = SecretManager::getBaseUrl();
@@ -384,5 +353,37 @@ final class ImportJobRepository
 
             return [];
         }
+    }
+
+    private function setConfiguration(ImportJob $importJob, Configuration $configuration): ImportJob
+    {
+        $importJob->setConfiguration($configuration);
+        $this->saveToDisk($importJob);
+
+        return $importJob;
+    }
+
+    public function setConfigurationString(ImportJob $importJob, string $configFileContent): ImportJob
+    {
+        $importJob->setConfigurationString($configFileContent);
+        $this->saveToDisk($importJob);
+
+        return $importJob;
+    }
+
+    public function setFlow(ImportJob $importJob, string $flow): ImportJob
+    {
+        $importJob->setFlow($flow);
+        $this->saveToDisk($importJob);
+
+        return $importJob;
+    }
+
+    public function setImportableFileString(ImportJob $importJob, string $importableFileContent): ImportJob
+    {
+        $importJob->setImportableFileString($importableFileContent);
+        $this->saveToDisk($importJob);
+
+        return $importJob;
     }
 }

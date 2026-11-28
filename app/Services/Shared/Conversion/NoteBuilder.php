@@ -30,6 +30,11 @@ abstract class NoteBuilder
 
     private string $notes                    = '';
 
+    /**
+     * Builds notes on this transaction to give to Firefly III
+     */
+    abstract public function build(): string;
+
     public function getNotes(): string
     {
         return $this->notes;
@@ -51,9 +56,4 @@ abstract class NoteBuilder
             $this->notes .= sprintf("%s %s\n%s\n", self::SECTION_HEADER_SIZE, $fieldTitle, $section);
         }
     }
-
-    /**
-     * Builds notes on this transaction to give to Firefly III
-     */
-    abstract public function build(): string;
 }

@@ -38,75 +38,72 @@ final class Configuration
 {
     public const int VERSION                  = 3;
 
+    private string $accessToken;
     private array  $accounts                  = [];
-    private array  $newAccounts               = [];
     private bool   $addImportTag              = true;
+    private string $camtType                  = '';
     private string $connection                = '0';
     private string $contentType               = 'csv';
-    private string $camtType                  = '';
     private bool $conversion;
     private string $customTag                 = '';
     private string $date                      = 'Y-m-d';
     private string $dateNotAfter;
     private string $dateNotBefore;
     private string $dateRange;
-    private int $dateRangeNumber;
-    private string $dateRangeUnit;
-
-    // same date range settings but for earlier transactions.
     private int $dateRangeNotAfterNumber;
     private string $dateRangeNotAfterUnit;
 
+    // same date range settings but for earlier transactions.
+    private int $dateRangeNumber;
+    private string $dateRangeUnit;
     private int $defaultAccount               = 1;
 
     // nordigen configuration
-    private string $delimiter                 = 'comma';
-    private array  $doMapping                 = [];
-    private string $fileName                  = '(unknown)';
+    private string      $delimiter            = 'comma';
+    private array       $doMapping            = [];
+    private ?string $duplicateDetectionMethod = null;
 
     // flow and file type
-    private ?string $duplicateDetectionMethod = null;
-    private string  $flow                     = 'file';
+    private string $enableBankingAuthId       = '';
+    private string $enableBankingBank         = '';
 
     // csv config
-    private string $groupedTransactionHandling;
+    private string $enableBankingCountry      = '';
 
     // spectre + nordigen configuration
-    private bool $headers                     = false;
+    private array $enableBankingSessions      = [];
 
     // spectre configuration
+    private string $fileName                  = '(unknown)';
+    private string $flow                      = 'file';
+    private string $groupedTransactionHandling;
+
+    // camt configuration
+    private bool $headers                     = false;
     private string $identifier;
+
+    // simplefin configuration
     private bool $ignoreDuplicateLines;
     private bool $ignoreDuplicateTransactions;
 
-    // camt configuration
-    private bool $ignoreSpectreCategories;
-    private bool $mapAllData;
-
-    // simplefin configuration
-    private bool $pendingTransactions;
-    private string $accessToken;
-
     // date range settings
+    private bool $ignoreSpectreCategories;
+    private string $lunchFlowApiKey           = '';
+    private bool $mapAllData;
     private array $mapping                    = [];
+    private array $newAccounts                = [];
     private string $nordigenBank;
+
+    // enable banking configuration
     private string $nordigenCountry;
     private string $nordigenMaxDays;
     private array $nordigenRequisitions;
-
-    private string $lunchFlowApiKey           = '';
-
-    // enable banking configuration
-    private string $enableBankingCountry      = '';
-    private string $enableBankingBank         = '';
-    private string $enableBankingAuthId       = '';
-    private array  $enableBankingSessions     = [];
+    private bool $pendingTransactions;
 
     // what type of import?
+    private array $pseudoIdentifier           = [];
     private array $roles                      = [];
-
-    private bool $rules                       = true;
-    private bool $webhooks                    = true;
+    private bool  $rules                      = true;
 
     // configuration for "classic" method:
     private bool $skipForm                    = false;
@@ -116,12 +113,11 @@ final class Configuration
     private string $uniqueColumnType;
 
     // configuration for pseudo identifier (composite identifiers):
-    private array $pseudoIdentifier           = [];
-
     private bool $useEntireOpposingAddress;
+    private int $version;
 
     // configuration for utf-8
-    private int $version;
+    private bool $webhooks                    = true;
 
     /**
      * Configuration constructor.
@@ -475,6 +471,44 @@ final class Configuration
         return $object;
     }
 
+    public function getDuplicateDetectionMethod(): string
+    {
+        return $this->duplicateDetectionMethod ?? ('file' === $this->flow ? 'classic' : 'cell');
+    }
+
+    public function setDuplicateDetectionMethod(string $duplicateDetectionMethod): void
+    {
+        $this->duplicateDetectionMethod = $duplicateDetectionMethod;
+    }
+
+    /**
+     * Migrate old single-column identifier format to unified pseudo identifier format.
+     * This ensures backward compatibility while unifying the behavior.
+     */
+    private function migrateSingleIdentifierToPseudoIdentifier(): void
+    {
+        // Only migrate if:
+        // 1. Using identifier-based detection ('cell')
+        // 2. No pseudo identifier exists yet (old format)
+        // 3. Have a valid unique column type
+        if ('cell' !== $this->getDuplicateDetectionMethod()) {
+            return;
+        }
+
+        if (count($this->pseudoIdentifier) > 0) {
+            return; // Already using new format
+        }
+
+        if ('' === $this->uniqueColumnType) {
+            return; // No identifier configured
+        }
+
+        // Create pseudo identifier from old single-column format
+        Log::debug(sprintf('Migrating old identifier format to pseudo identifier: index=%d, type=%s', $this->uniqueColumnIndex, $this->uniqueColumnType));
+
+        $this->pseudoIdentifier = ['source_columns' => [$this->uniqueColumnIndex], 'separator' => '|', 'role' => $this->uniqueColumnType];
+    }
+
     /**
      * @return static
      */
@@ -600,14 +634,75 @@ final class Configuration
         return self::fromArray([]);
     }
 
+    public function addEnableBankingSession(string $sessionId): void
+    {
+        $this->enableBankingSessions[] = $sessionId;
+    }
+
     public function addRequisition(string $key, string $identifier): void
     {
         $this->nordigenRequisitions[$key] = $identifier;
     }
 
+    public function clearEnableBankingSessions(): void
+    {
+        $this->enableBankingSessions = [];
+    }
+
     public function clearRequisitions(): void
     {
         $this->nordigenRequisitions = [];
+    }
+
+    public function getAccessToken(): string
+    {
+        $accessToken = $this->accessToken;
+        if ('' === $accessToken) {
+            return '';
+        }
+        // do some validation on the access token (it is an URL).
+        // do some URL validation on the claim URL.
+        $parts       = parse_url($accessToken);
+        if (false === $parts) {
+            throw new ImporterErrorException('Config: Invalid URL format in SimpleFIN token');
+        }
+        // validate scheme
+        $scheme      = $parts['scheme'] ?? '';
+        if ('https' !== $scheme) {
+            throw new ImporterErrorException(sprintf('Config: SimpleFIN token points to invalid URL scheme: %s', $scheme));
+        }
+        // validate host.
+        $host        = $parts['host'] ?? '';
+        $resolved    = gethostbyname($host);
+        if (false === filter_var($resolved, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            throw new ImporterErrorException(sprintf('Config: SimpleFIN token points to invalid IP address: %s', $resolved));
+        }
+
+        return $this->reconstructUrl($parts);
+
+        // Log::debug(sprintf('Config: Given url is "%s", reconstructed url is "%s"', $accessToken, $constructedUrl));
+    }
+
+    public function setAccessToken(#[SensitiveParameter] string $accessToken): void
+    {
+        $this->accessToken = $accessToken;
+    }
+
+    private function reconstructUrl(array $parts): string
+    {
+        $auth   = '';
+        if (array_key_exists('user', $parts) && '' !== (string) $parts['user'] && array_key_exists('pass', $parts) && '' !== (string) $parts['pass']) {
+            $auth = sprintf('%s:%s@', $parts['user'], $parts['pass']);
+        }
+        if (array_key_exists('user', $parts) && '' !== (string) $parts['user'] && !array_key_exists('pass', $parts)) {
+            $auth = sprintf('%s@', $parts['user']);
+        }
+        $scheme = $parts['scheme'] ?? '';
+        $host   = $parts['host'] ?? '';
+        $path   = $parts['path'] ?? '';
+        $query  = array_key_exists('query', $parts) && '' !== (string) $parts['query'] ? sprintf('?%s', $parts['query']) : '';
+
+        return sprintf('%s://%s%s%s%s', $scheme, $auth, $host, $path, $query);
     }
 
     public function getAccounts(): array
@@ -620,14 +715,14 @@ final class Configuration
         $this->accounts = $accounts;
     }
 
-    public function getNewAccounts(): array
+    public function getCamtType(): string
     {
-        return $this->newAccounts;
+        return $this->camtType;
     }
 
-    public function setNewAccounts(array $newAccounts): void
+    public function setCamtType(string $camtType): void
     {
-        $this->newAccounts = $newAccounts;
+        $this->camtType = $camtType;
     }
 
     public function getConnection(): string
@@ -648,16 +743,6 @@ final class Configuration
     public function setContentType(string $contentType): void
     {
         $this->contentType = $contentType;
-    }
-
-    public function getCamtType(): string
-    {
-        return $this->camtType;
-    }
-
-    public function setCamtType(string $camtType): void
-    {
-        $this->camtType = $camtType;
     }
 
     public function getCustomTag(): string
@@ -683,6 +768,16 @@ final class Configuration
     public function getDateRange(): string
     {
         return $this->dateRange;
+    }
+
+    public function getDateRangeNotAfterNumber(): int
+    {
+        return $this->dateRangeNotAfterNumber;
+    }
+
+    public function getDateRangeNotAfterUnit(): string
+    {
+        return $this->dateRangeNotAfterUnit;
     }
 
     public function getDateRangeNumber(): int
@@ -717,9 +812,49 @@ final class Configuration
         $this->doMapping = $doMapping;
     }
 
-    public function getDuplicateDetectionMethod(): string
+    public function getEnableBankingAuthId(): string
     {
-        return $this->duplicateDetectionMethod ?? ('file' === $this->flow ? 'classic' : 'cell');
+        return $this->enableBankingAuthId;
+    }
+
+    public function setEnableBankingAuthId(string $enableBankingAuthId): void
+    {
+        $this->enableBankingAuthId = $enableBankingAuthId;
+    }
+
+    public function getEnableBankingBank(): string
+    {
+        return $this->enableBankingBank;
+    }
+
+    public function setEnableBankingBank(string $enableBankingBank): void
+    {
+        $this->enableBankingBank = $enableBankingBank;
+    }
+
+    public function getEnableBankingCountry(): string
+    {
+        return $this->enableBankingCountry;
+    }
+
+    public function setEnableBankingCountry(string $enableBankingCountry): void
+    {
+        $this->enableBankingCountry = $enableBankingCountry;
+    }
+
+    public function getEnableBankingSessions(): array
+    {
+        return $this->enableBankingSessions;
+    }
+
+    public function getFileName(): string
+    {
+        return $this->fileName;
+    }
+
+    public function setFileName(string $fileName): void
+    {
+        $this->fileName = $fileName;
     }
 
     public function getFlow(): string
@@ -747,6 +882,11 @@ final class Configuration
         $this->identifier = $identifier;
     }
 
+    public function getLunchFlowApiKey(): string
+    {
+        return $this->lunchFlowApiKey;
+    }
+
     public function getMapping(): array
     {
         return $this->mapping;
@@ -760,6 +900,16 @@ final class Configuration
             $newMap[$column] = $map;
         }
         $this->mapping = $newMap;
+    }
+
+    public function getNewAccounts(): array
+    {
+        return $this->newAccounts;
+    }
+
+    public function setNewAccounts(array $newAccounts): void
+    {
+        $this->newAccounts = $newAccounts;
     }
 
     public function getNordigenBank(): string
@@ -797,54 +947,29 @@ final class Configuration
         return $this->nordigenRequisitions;
     }
 
+    public function getPendingTransactions(): bool
+    {
+        return $this->pendingTransactions;
+    }
+
+    public function setPendingTransactions(bool $pendingTransactions): void
+    {
+        $this->pendingTransactions = $pendingTransactions;
+    }
+
+    public function getPseudoIdentifier(): ?array
+    {
+        return count($this->pseudoIdentifier) > 0 ? $this->pseudoIdentifier : null;
+    }
+
+    public function setPseudoIdentifier(array $pseudoIdentifier): void
+    {
+        $this->pseudoIdentifier = $pseudoIdentifier;
+    }
+
     public function getRequisition(string $key): ?string
     {
         return array_key_exists($key, $this->nordigenRequisitions) ? $this->nordigenRequisitions[$key] : null;
-    }
-
-    public function getEnableBankingCountry(): string
-    {
-        return $this->enableBankingCountry;
-    }
-
-    public function setEnableBankingCountry(string $enableBankingCountry): void
-    {
-        $this->enableBankingCountry = $enableBankingCountry;
-    }
-
-    public function getEnableBankingBank(): string
-    {
-        return $this->enableBankingBank;
-    }
-
-    public function setEnableBankingBank(string $enableBankingBank): void
-    {
-        $this->enableBankingBank = $enableBankingBank;
-    }
-
-    public function getEnableBankingAuthId(): string
-    {
-        return $this->enableBankingAuthId;
-    }
-
-    public function setEnableBankingAuthId(string $enableBankingAuthId): void
-    {
-        $this->enableBankingAuthId = $enableBankingAuthId;
-    }
-
-    public function getEnableBankingSessions(): array
-    {
-        return $this->enableBankingSessions;
-    }
-
-    public function addEnableBankingSession(string $sessionId): void
-    {
-        $this->enableBankingSessions[] = $sessionId;
-    }
-
-    public function clearEnableBankingSessions(): void
-    {
-        $this->enableBankingSessions = [];
     }
 
     public function getRoles(): array
@@ -857,34 +982,9 @@ final class Configuration
         $this->roles = $roles;
     }
 
-    public function setPendingTransactions(bool $pendingTransactions): void
-    {
-        $this->pendingTransactions = $pendingTransactions;
-    }
-
     public function getUniqueColumnIndex(): int
     {
         return $this->uniqueColumnIndex;
-    }
-
-    public function getUniqueColumnType(): string
-    {
-        return $this->uniqueColumnType;
-    }
-
-    public function getPseudoIdentifier(): ?array
-    {
-        return count($this->pseudoIdentifier) > 0 ? $this->pseudoIdentifier : null;
-    }
-
-    public function hasPseudoIdentifier(): bool
-    {
-        return count($this->pseudoIdentifier) > 0;
-    }
-
-    public function setPseudoIdentifier(array $pseudoIdentifier): void
-    {
-        $this->pseudoIdentifier = $pseudoIdentifier;
     }
 
     /**
@@ -902,37 +1002,14 @@ final class Configuration
         return (string) $this->uniqueColumnIndex;
     }
 
-    /**
-     * Migrate old single-column identifier format to unified pseudo identifier format.
-     * This ensures backward compatibility while unifying the behavior.
-     */
-    private function migrateSingleIdentifierToPseudoIdentifier(): void
+    public function hasPseudoIdentifier(): bool
     {
-        // Only migrate if:
-        // 1. Using identifier-based detection ('cell')
-        // 2. No pseudo identifier exists yet (old format)
-        // 3. Have a valid unique column type
-        if ('cell' !== $this->getDuplicateDetectionMethod()) {
-            return;
-        }
-
-        if (count($this->pseudoIdentifier) > 0) {
-            return; // Already using new format
-        }
-
-        if ('' === $this->uniqueColumnType) {
-            return; // No identifier configured
-        }
-
-        // Create pseudo identifier from old single-column format
-        Log::debug(sprintf('Migrating old identifier format to pseudo identifier: index=%d, type=%s', $this->uniqueColumnIndex, $this->uniqueColumnType));
-
-        $this->pseudoIdentifier = ['source_columns' => [$this->uniqueColumnIndex], 'separator' => '|', 'role' => $this->uniqueColumnType];
+        return count($this->pseudoIdentifier) > 0;
     }
 
-    public function getPendingTransactions(): bool
+    public function getUniqueColumnType(): string
     {
-        return $this->pendingTransactions;
+        return $this->uniqueColumnType;
     }
 
     public function isAddImportTag(): bool
@@ -948,6 +1025,11 @@ final class Configuration
     public function isHeaders(): bool
     {
         return $this->headers;
+    }
+
+    public function setHeaders(bool $headers): void
+    {
+        $this->headers = $headers;
     }
 
     public function isIgnoreDuplicateLines(): bool
@@ -977,11 +1059,6 @@ final class Configuration
         return $this->rules;
     }
 
-    public function isWebhooks(): bool
-    {
-        return $this->webhooks;
-    }
-
     public function isSkipForm(): bool
     {
         return $this->skipForm;
@@ -990,6 +1067,11 @@ final class Configuration
     public function isUseEntireOpposingAddress(): bool
     {
         return $this->useEntireOpposingAddress;
+    }
+
+    public function isWebhooks(): bool
+    {
+        return $this->webhooks;
     }
 
     /**
@@ -1087,6 +1169,57 @@ final class Configuration
         return $array;
     }
 
+    public function updateFromRequest(array $request): void
+    {
+        $this->headers                     = $request['headers'];
+        $this->delimiter                   = $request['delimiter'];
+        $this->date                        = $request['date'];
+        $this->defaultAccount              = $request['default_account'];
+        $this->rules                       = $request['rules'];
+        $this->webhooks                    = $request['webhooks'];
+        $this->ignoreDuplicateLines        = $request['ignore_duplicate_lines'];
+        $this->ignoreDuplicateTransactions = $request['ignore_duplicate_transactions'];
+        $this->skipForm                    = $request['skip_form'];
+        $this->addImportTag                = $request['add_import_tag'];
+        $this->pendingTransactions         = $request['pending_transactions'];
+        $this->customTag                   = $request['custom_tag'];
+        $this->fileName                    = $request['file_name'] ?? '(unknown)';
+        $this->duplicateDetectionMethod    = $request['duplicate_detection_method'];
+        $this->ignoreSpectreCategories     = $request['ignore_spectre_categories'];
+        $this->mapAllData                  = $request['map_all_data'];
+        $this->dateRange                   = $request['date_range'];
+        $this->dateRangeNumber             = $request['date_range_number'];
+        $this->dateRangeUnit               = $request['date_range_unit'];
+        $this->dateRangeNotAfterNumber     = $request['date_range_not_after_number'];
+        $this->dateRangeNotAfterUnit       = $request['date_range_not_after_unit'];
+
+        if ($request['date_not_before'] instanceof Carbon) {
+            $request['date_not_before'] = $request['date_not_before']->format('Y-m-d');
+        }
+        if ($request['date_not_after'] instanceof Carbon) {
+            $request['date_not_after'] = $request['date_not_after']->format('Y-m-d');
+        }
+
+        $this->dateNotBefore               = (string) $request['date_not_before'];
+        $this->dateNotAfter                = (string) $request['date_not_after'];
+        $this->conversion                  = $request['conversion'];
+        $this->groupedTransactionHandling  = $request['grouped_transaction_handling'];
+        $this->useEntireOpposingAddress    = $request['use_entire_opposing_address'];
+        $this->newAccounts                 = $request['to_create'];
+        $this->accounts                    = $request['to_import_from'];
+
+        // config for "cell":
+        $this->uniqueColumnIndex           = $request['unique_column_index'] ?? 0;
+        $this->uniqueColumnType            = $request['unique_column_type'] ?? '';
+
+        // config for pseudo identifier (composite identifiers):
+        $this->pseudoIdentifier            = $request['pseudo_identifier'] ?? [];
+
+        // Migrate old single-column identifier to pseudo identifier format
+        $this->migrateSingleIdentifierToPseudoIdentifier();
+        $this->updateDateRange();
+    }
+
     public function updateDateRange(): void
     {
         Log::debug(sprintf('[%s] Now in %s', config('importer.version'), __METHOD__));
@@ -1160,6 +1293,8 @@ final class Configuration
         }
     }
 
+    // todo duplicate function
+
     private static function calcDateNotBefore(string $unit, int $number): ?string
     {
         $functions = ['d' => 'subDays', 'w' => 'subWeeks', 'm' => 'subMonths', 'y' => 'subYears'];
@@ -1173,101 +1308,5 @@ final class Configuration
         Log::error(sprintf('Could not parse date setting. Unknown key "%s"', $unit));
 
         return null;
-    }
-
-    public function getAccessToken(): string
-    {
-        return $this->accessToken;
-    }
-
-    public function setAccessToken(#[SensitiveParameter] string $accessToken): void
-    {
-        $this->accessToken = $accessToken;
-    }
-
-    public function getDateRangeNotAfterNumber(): int
-    {
-        return $this->dateRangeNotAfterNumber;
-    }
-
-    public function getDateRangeNotAfterUnit(): string
-    {
-        return $this->dateRangeNotAfterUnit;
-    }
-
-    public function getLunchFlowApiKey(): string
-    {
-        return $this->lunchFlowApiKey;
-    }
-
-    public function setDuplicateDetectionMethod(string $duplicateDetectionMethod): void
-    {
-        $this->duplicateDetectionMethod = $duplicateDetectionMethod;
-    }
-
-    public function setHeaders(bool $headers): void
-    {
-        $this->headers = $headers;
-    }
-
-    public function updateFromRequest(array $request): void
-    {
-        $this->headers                     = $request['headers'];
-        $this->delimiter                   = $request['delimiter'];
-        $this->date                        = $request['date'];
-        $this->defaultAccount              = $request['default_account'];
-        $this->rules                       = $request['rules'];
-        $this->webhooks                    = $request['webhooks'];
-        $this->ignoreDuplicateLines        = $request['ignore_duplicate_lines'];
-        $this->ignoreDuplicateTransactions = $request['ignore_duplicate_transactions'];
-        $this->skipForm                    = $request['skip_form'];
-        $this->addImportTag                = $request['add_import_tag'];
-        $this->pendingTransactions         = $request['pending_transactions'];
-        $this->customTag                   = $request['custom_tag'];
-        $this->fileName                    = $request['file_name'] ?? '(unknown)';
-        $this->duplicateDetectionMethod    = $request['duplicate_detection_method'];
-        $this->ignoreSpectreCategories     = $request['ignore_spectre_categories'];
-        $this->mapAllData                  = $request['map_all_data'];
-        $this->dateRange                   = $request['date_range'];
-        $this->dateRangeNumber             = $request['date_range_number'];
-        $this->dateRangeUnit               = $request['date_range_unit'];
-        $this->dateRangeNotAfterNumber     = $request['date_range_not_after_number'];
-        $this->dateRangeNotAfterUnit       = $request['date_range_not_after_unit'];
-
-        if ($request['date_not_before'] instanceof Carbon) {
-            $request['date_not_before'] = $request['date_not_before']->format('Y-m-d');
-        }
-        if ($request['date_not_after'] instanceof Carbon) {
-            $request['date_not_after'] = $request['date_not_after']->format('Y-m-d');
-        }
-
-        $this->dateNotBefore               = (string) $request['date_not_before'];
-        $this->dateNotAfter                = (string) $request['date_not_after'];
-        $this->conversion                  = $request['conversion'];
-        $this->groupedTransactionHandling  = $request['grouped_transaction_handling'];
-        $this->useEntireOpposingAddress    = $request['use_entire_opposing_address'];
-        $this->newAccounts                 = $request['to_create'];
-        $this->accounts                    = $request['to_import_from'];
-
-        // config for "cell":
-        $this->uniqueColumnIndex           = $request['unique_column_index'] ?? 0;
-        $this->uniqueColumnType            = $request['unique_column_type'] ?? '';
-
-        // config for pseudo identifier (composite identifiers):
-        $this->pseudoIdentifier            = $request['pseudo_identifier'] ?? [];
-
-        // Migrate old single-column identifier to pseudo identifier format
-        $this->migrateSingleIdentifierToPseudoIdentifier();
-        $this->updateDateRange();
-    }
-
-    public function getFileName(): string
-    {
-        return $this->fileName;
-    }
-
-    public function setFileName(string $fileName): void
-    {
-        $this->fileName = $fileName;
     }
 }

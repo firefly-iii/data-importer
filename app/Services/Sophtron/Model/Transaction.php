@@ -28,27 +28,27 @@ use Carbon\Carbon;
 
 final class Transaction
 {
+    public string      $amount              = '';
+    public string      $balance             = '';
+    public string      $category            = '';
+    public string      $checkImage          = '';
+    public string      $checkNum            = '';
     public ?Carbon $createdDateUtc          = null;
-    public string  $id                      = '';
-    public Carbon $lastModifiedUtc;
-    public string $userId                   = '';
-    public string $transactionId            = '';
-    public string $userInstitutionAccountId = '';
-    public string $status                   = '';
-    public string $type                     = '';
-    public string $amount                   = '';
-    public string $currency                 = '';
+    public string      $currency            = '';
     public Carbon $date;
-    public Carbon $transactionDate;
-    public Carbon $postDate;
-    public string  $description             = '';
-    public string  $balance                 = '';
-    public string  $merchant                = '';
-    public string  $category                = '';
-    public string  $checkNum                = '';
-    public string  $memo                    = '';
-    public string  $checkImage              = '';
+    public string      $description         = '';
+    public string      $id                  = '';
     public ?Carbon $lastModified            = null;
+    public Carbon $lastModifiedUtc;
+    public string $memo                     = '';
+    public string $merchant                 = '';
+    public Carbon $postDate;
+    public string $status                   = '';
+    public Carbon $transactionDate;
+    public string $transactionId            = '';
+    public string $type                     = '';
+    public string $userId                   = '';
+    public string $userInstitutionAccountId = '';
 
     public static function fromArray(array $array): self
     {

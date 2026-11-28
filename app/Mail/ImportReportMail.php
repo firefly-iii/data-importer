@@ -37,14 +37,14 @@ final class ImportReportMail extends Mailable
     use Queueable;
     use SerializesModels;
 
+    public string $configFile = '';
     public array $errors;
     public array $messages;
+    public array $rateLimits;
     public string $time;
     public string $url;
     public string $version;
     public array $warnings;
-    public string $configFile = '';
-    public array $rateLimits;
 
     /**
      * Create a new message instance.

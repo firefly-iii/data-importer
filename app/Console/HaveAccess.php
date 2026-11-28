@@ -35,36 +35,6 @@ use Illuminate\Support\Facades\Log;
  */
 trait HaveAccess
 {
-    private function sendMessage(bool $console, string $line): void
-    {
-        if ($console) {
-            $this->line($line);
-
-            return;
-        }
-        Log::debug($line);
-    }
-
-    private function sendError(bool $console, string $line): void
-    {
-        if ($console) {
-            $this->error($line);
-
-            return;
-        }
-        Log::error($line);
-    }
-
-    private function sendWarning(bool $console, string $line): void
-    {
-        if ($console) {
-            $this->warn($line);
-
-            return;
-        }
-        Log::warning($line);
-    }
-
     protected function haveAccess(bool $console): bool
     {
         $url             = (string) config('importer.url');
@@ -118,11 +88,41 @@ trait HaveAccess
         return true;
     }
 
+    private function sendMessage(bool $console, string $line): void
+    {
+        if ($console) {
+            $this->line($line);
+
+            return;
+        }
+        Log::debug($line);
+    }
+
+    private function sendError(bool $console, string $line): void
+    {
+        if ($console) {
+            $this->error($line);
+
+            return;
+        }
+        Log::error($line);
+    }
+
     /**
      * @param null  $verbosity
      * @param mixed $string
      */
     abstract public function error($string, $verbosity = null);
+
+    private function sendWarning(bool $console, string $line): void
+    {
+        if ($console) {
+            $this->warn($line);
+
+            return;
+        }
+        Log::warning($line);
+    }
 
     private function isAllowedPath(string $path): bool
     {

@@ -29,12 +29,12 @@ namespace App\Services\LunchFlow\Model;
  */
 final class Account
 {
+    public ?string $currency = null;
     public int $id;
     public string $institutionLogo;
     public string $institutionName;
     public string $name;
     public string $provider;
-    public ?string $currency = null;
     public ?string $status   = null;
 
     /**

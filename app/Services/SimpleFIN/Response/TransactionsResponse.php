@@ -40,21 +40,6 @@ final class TransactionsResponse extends SimpleFINResponse
         $this->parseTransactions();
     }
 
-    public function getTransactions(): array
-    {
-        return $this->transactions;
-    }
-
-    public function getTransactionCount(): int
-    {
-        return count($this->transactions);
-    }
-
-    public function hasTransactions(): bool
-    {
-        return count($this->transactions) > 0;
-    }
-
     private function parseTransactions(): void
     {
         $data               = $this->getData();
@@ -80,5 +65,20 @@ final class TransactionsResponse extends SimpleFINResponse
         }
         Log::warning('SimpleFIN TransactionsResponse: No accounts array found in response');
         $this->transactions = [];
+    }
+
+    public function getTransactionCount(): int
+    {
+        return count($this->transactions);
+    }
+
+    public function getTransactions(): array
+    {
+        return $this->transactions;
+    }
+
+    public function hasTransactions(): bool
+    {
+        return count($this->transactions) > 0;
     }
 }

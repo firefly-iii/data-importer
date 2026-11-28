@@ -39,10 +39,10 @@ final class Conversion
     private ?string $currency = null;
 
     // The foreign currency conversion rate applied to this transaction.
-    private ?Number $rate     = null;
+    private ?Number $fee      = null;
 
     // Undocumented
-    private ?Number $fee      = null;
+    private ?Number $rate     = null;
 
     /**
      * Parse a conversion structure from an Akahu api json response
@@ -69,13 +69,13 @@ final class Conversion
         return $this->currency;
     }
 
-    public function getRate(): ?Number
-    {
-        return $this->rate;
-    }
-
     public function getFee(): ?Number
     {
         return $this->fee;
+    }
+
+    public function getRate(): ?Number
+    {
+        return $this->rate;
     }
 }

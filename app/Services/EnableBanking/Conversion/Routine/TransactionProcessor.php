@@ -28,6 +28,7 @@ use App\Exceptions\ImporterErrorException;
 use App\Exceptions\ImporterHttpException;
 use App\Models\ImportJob;
 use App\Repository\ImportJob\ImportJobRepository;
+use App\Services\EnableBanking\Model\Account;
 use App\Services\EnableBanking\Request\GetTransactionsRequest;
 use App\Services\EnableBanking\Response\TransactionsResponse;
 use App\Services\Shared\Configuration\Configuration;
@@ -46,9 +47,9 @@ final class TransactionProcessor
 
     private array $accounts               = [];
     private Configuration $configuration;
+    private ImportJob $importJob;
     private ?Carbon $notAfter             = null;
     private ?Carbon $notBefore            = null;
-    private ImportJob $importJob;
 
     public function __construct()
     {
@@ -75,6 +76,9 @@ final class TransactionProcessor
         }
 
         $accounts        = $this->configuration->getAccounts();
+        $serviceAccounts = $this->importJob->getServiceAccounts();
+
+        // we look in service accounts to find the identification hash, which is necessary for uniqueness check.
         $return          = [];
 
         Log::debug(sprintf('Found %d accounts to download from.', count($accounts)));
@@ -82,12 +86,33 @@ final class TransactionProcessor
         $index           = 1;
 
         foreach ($accounts as $accountUid => $destinationId) {
+            $serviceAccount      = null;
+
+            /** @var Account $current */
+            foreach ($serviceAccounts as $current) {
+                if ($current->getUid() === $accountUid) {
+                    $serviceAccount = $current;
+
+                    break;
+                }
+            }
+            if (null === $serviceAccount) {
+                $message             = sprintf('Do not try to import from "%s", EB no longer lists it', $accountUid);
+                Log::warning($message);
+                $this->importJob->conversionStatus->addWarning(0, e($message));
+                $return[$accountUid] = [];
+                ++$index;
+
+                continue;
+            }
+
             Log::debug(sprintf(
-                '[%s] [%d/%d] Going to download transactions for account "%s" (into #%d)',
+                '[%s] [%d/%d] Going to download transactions for account "%s" (with hash "%s") (into #%d)',
                 config('importer.version'),
                 $index,
                 $total,
                 $accountUid,
+                $serviceAccount->getIdentificationHash(),
                 $destinationId
             ));
 
@@ -99,17 +124,17 @@ final class TransactionProcessor
 
             $url                 = config('eb.url');
             $dateFrom            = '' !== $this->configuration->getDateNotBefore() ? $this->configuration->getDateNotBefore() : null;
-            $dateTo              = '' !== $this->configuration->getDateNotAfter() ? $this->configuration->getDateNotAfter() : null;
+            $dateTo              = '' !== $this->configuration->getDateNotAfter() ? $this->configuration->getDateNotAfter() : now()->format('Y-m-d'); // always send today.
 
             Log::debug(sprintf(
                 'GetTransactionsRequest parameters: url=%s, accountUid=%s, dateFrom=%s, dateTo=%s',
                 $url,
                 $accountUid,
                 $dateFrom ?? 'null',
-                $dateTo ?? 'null'
+                $dateTo
             ));
 
-            $request             = new GetTransactionsRequest($url, $accountUid, $dateFrom, $dateTo);
+            $request             = new GetTransactionsRequest($url, $accountUid, $serviceAccount->getIdentificationHash(), $dateFrom, $dateTo);
             $request->setTimeOut(config('importer.connection.timeout'));
 
             try {

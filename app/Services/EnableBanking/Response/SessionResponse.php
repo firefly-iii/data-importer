@@ -32,13 +32,13 @@ use App\Services\Shared\Response\Response;
  */
 final class SessionResponse extends Response
 {
-    public string $sessionId = '';
-    public array  $accounts  = [];
-    public string $aspsp     = '';
-    public string $psuType   = ''; // API: psu_type (personal, business)
-    public ?int $validUntil  = null;
-    public bool $authorized  = false; // API: authorized flag
-    public string $status    = ''; // API: status
+    public array  $accounts   = [];
+    public string $aspsp      = '';
+    public bool   $authorized = false;
+    public string $psuType    = ''; // API: psu_type (personal, business)
+    public string $sessionId  = '';
+    public string $status     = ''; // API: authorized flag
+    public ?int $validUntil   = null; // API: status
 
     public function __construct(array $data = [])
     {

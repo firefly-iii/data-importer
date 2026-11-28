@@ -40,23 +40,77 @@ use Illuminate\Support\Facades\Log;
  */
 abstract class Request
 {
-    private string $base;
+    protected string $accessKey;
     protected string $method   = 'GET';
+    protected string $url;
+    protected string $userId;
     private string $authString = '';
+    private string $base;
     private array $parameters;
+    private int   $remaining   = -1;
+    private int   $reset       = -1;
     private float $timeOut     = 3.14;
 
-    protected string $userId;
-    protected string $accessKey;
-    protected string $url;
+    public static function formatTime(int $reset): string
+    {
+        throw new ImporterErrorException('Should not be necesary.');
 
-    private int $remaining     = -1;
-    private int $reset         = -1;
+        //        $return  = '';
+        //        if ($reset < 0) {
+        //            Log::warning('The reset time is negative!');
+        //            $return = '-';
+        //            $reset  = abs($reset);
+        //        }
+        //
+        //        // days:
+        //        $days    = floor($reset / 86400);
+        //        if ($days > 0) {
+        //            $return .= sprintf('%dd', $days);
+        //        }
+        //        $reset   -= ($days * 86400);
+        //
+        //        $hours   = floor($reset / 3600);
+        //        if ($hours > 0) {
+        //            $return .= sprintf('%dh', $hours);
+        //        }
+        //        $reset   -= ($hours * 3600);
+        //        $minutes = floor($reset / 60);
+        //        if ($minutes > 0) {
+        //            $return .= sprintf('%dm', $minutes);
+        //        }
+        //        $reset   -= ($minutes * 60);
+        //        $seconds = $reset % 60;
+        //        if ($seconds > 0) {
+        //            $return .= sprintf('%ds', $seconds);
+        //        }
+        //
+        //        return $return;
+    }
 
     /**
      * @throws ImporterHttpException
      */
     abstract public function get(): Response;
+
+    public function getBase(): string
+    {
+        return $this->base;
+    }
+
+    public function setBase(string $base): void
+    {
+        $this->base = $base;
+    }
+
+    public function getRemaining(): int
+    {
+        return $this->remaining;
+    }
+
+    public function getReset(): int
+    {
+        return $this->reset;
+    }
 
     /**
      * @throws ImporterHttpException
@@ -70,26 +124,8 @@ abstract class Request
 
     public function setParameters(array $parameters): void
     {
-        Log::debug('Request parameters will be set to: ', $parameters);
+        // Log::debug('Request parameters will be set to: ', $parameters);
         $this->parameters = $parameters;
-    }
-
-    protected function calculateAuthString(): void
-    {
-        $url              = strtolower(substr($this->url, strpos($this->url, '/')));
-        $integrationKey   = base64_decode($this->accessKey, true);
-        $plainKey         = strtoupper($this->method)."\n".$url;
-
-        // Log::debug('calculateAuthString', [$url, $integrationKey, $plainKey]);
-
-        // algo, data, key.
-        $signature        = hash_hmac('sha256', $plainKey, $integrationKey, true);
-        $base64sig        = base64_encode($signature);
-        $authString       = 'FIApiAUTH:'.$this->userId.':'.$base64sig.':'.$url;
-
-        // Log::debug('calculateAuthString', ['base64_sig' => $base64sig, 'authString' => $authString]);
-
-        $this->authString = $authString;
     }
 
     public function setTimeOut(float $timeOut): void
@@ -106,93 +142,6 @@ abstract class Request
     protected function authenticatedGet(): array
     {
         return $this->authenticatedByMethod('GET', []);
-    }
-
-    /**
-     * @throws ImporterErrorException
-     * @throws ImporterHttpException
-     * @throws AgreementExpiredException
-     * @throws RateLimitException
-     */
-    protected function authenticatedPost(array $body): array
-    {
-        return $this->authenticatedByMethod('POST', $body);
-    }
-
-    public function getBase(): string
-    {
-        return $this->base;
-    }
-
-    public function setBase(string $base): void
-    {
-        $this->base = $base;
-    }
-
-    public function getUrl(): string
-    {
-        return $this->url;
-    }
-
-    public function setUrl(string $url): void
-    {
-        $this->url = $url;
-    }
-
-    private function getClient(): Client
-    {
-        // config here
-
-        return new Client(['connect_timeout' => $this->timeOut]);
-    }
-
-    /**
-     * @throws GuzzleException
-     * @throws ImporterHttpException
-     */
-    protected function authenticatedJsonPost(array $json): array
-    {
-        throw new ImporterHttpException('Do not execute this.');
-
-        //        Log::debug(sprintf('Now at %s', __METHOD__));
-        //        $fullUrl = sprintf('%s/%s', $this->getBase(), $this->getUrl());
-        //
-        //        if (0 !== count($this->parameters)) {
-        //            $fullUrl = sprintf('%s?%s', $fullUrl, http_build_query($this->parameters));
-        //        }
-        //
-        //        $client  = $this->getClient();
-        //
-        //        try {
-        //            $res = $client->request(
-        //                'POST',
-        //                $fullUrl,
-        //                [
-        //                    'json'    => $json,
-        //                    'headers' => [
-        //                        'Accept'        => 'application/json',
-        //                        'Content-Type'  => 'application/json',
-        //                        'Authorization' => sprintf('Bearer %s', $this->getToken()),
-        //                        'User-Agent'    => sprintf('FF3-data-importer/%s (%s)', config('importer.version'), config('importer.line_e')),
-        //                    ],
-        //                ]
-        //            );
-        //        } catch (ClientException $e) {
-        //            // error response, not an exception.
-        //            throw new ImporterHttpException(sprintf('AuthenticatedJsonPost: %s', $e->getMessage()), 0, $e);
-        //        }
-        //        $body    = (string) $res->getBody();
-        //        $this->logRateLimitHeaders($res, false);
-        //        $this->pauseForRateLimit($res, false);
-        //
-        //        try {
-        //            $json = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
-        //        } catch (JsonException $e) {
-        //            //  error response, not an exception.
-        //            throw new ImporterHttpException(sprintf('AuthenticatedJsonPost JSON: %s', $e->getMessage()), 0, $e);
-        //        }
-        //
-        //        return $json;
     }
 
     private function authenticatedByMethod(string $method, array $body): array
@@ -257,6 +206,23 @@ abstract class Request
         }
 
         throw new ImporterErrorException('The body returned was not valid JSON');
+    }
+
+    public function getUrl(): string
+    {
+        return $this->url;
+    }
+
+    public function setUrl(string $url): void
+    {
+        $this->url = $url;
+    }
+
+    private function getClient(): Client
+    {
+        // config here
+
+        return new Client(['connect_timeout' => $this->timeOut]);
     }
 
     //    private function logRateLimitHeaders(ResponseInterface $res, bool $fromErrorSituation): void
@@ -325,40 +291,53 @@ abstract class Request
     //        //        $this->reportAndPause('Account success limit', $remaining, $reset, $fromErrorSituation);
     //    }
 
-    public static function formatTime(int $reset): string
+    /**
+     * @throws GuzzleException
+     * @throws ImporterHttpException
+     */
+    protected function authenticatedJsonPost(array $json): array
     {
-        throw new ImporterErrorException('Should not be necesary.');
+        throw new ImporterHttpException('Do not execute this.');
 
-        //        $return  = '';
-        //        if ($reset < 0) {
-        //            Log::warning('The reset time is negative!');
-        //            $return = '-';
-        //            $reset  = abs($reset);
+        //        Log::debug(sprintf('Now at %s', __METHOD__));
+        //        $fullUrl = sprintf('%s/%s', $this->getBase(), $this->getUrl());
+        //
+        //        if (0 !== count($this->parameters)) {
+        //            $fullUrl = sprintf('%s?%s', $fullUrl, http_build_query($this->parameters));
         //        }
         //
-        //        // days:
-        //        $days    = floor($reset / 86400);
-        //        if ($days > 0) {
-        //            $return .= sprintf('%dd', $days);
-        //        }
-        //        $reset   -= ($days * 86400);
+        //        $client  = $this->getClient();
         //
-        //        $hours   = floor($reset / 3600);
-        //        if ($hours > 0) {
-        //            $return .= sprintf('%dh', $hours);
+        //        try {
+        //            $res = $client->request(
+        //                'POST',
+        //                $fullUrl,
+        //                [
+        //                    'json'    => $json,
+        //                    'headers' => [
+        //                        'Accept'        => 'application/json',
+        //                        'Content-Type'  => 'application/json',
+        //                        'Authorization' => sprintf('Bearer %s', $this->getToken()),
+        //                        'User-Agent'    => sprintf('FF3-data-importer/%s (%s)', config('importer.version'), config('importer.line_e')),
+        //                    ],
+        //                ]
+        //            );
+        //        } catch (ClientException $e) {
+        //            // error response, not an exception.
+        //            throw new ImporterHttpException(sprintf('AuthenticatedJsonPost: %s', $e->getMessage()), 0, $e);
         //        }
-        //        $reset   -= ($hours * 3600);
-        //        $minutes = floor($reset / 60);
-        //        if ($minutes > 0) {
-        //            $return .= sprintf('%dm', $minutes);
-        //        }
-        //        $reset   -= ($minutes * 60);
-        //        $seconds = $reset % 60;
-        //        if ($seconds > 0) {
-        //            $return .= sprintf('%ds', $seconds);
+        //        $body    = (string) $res->getBody();
+        //        $this->logRateLimitHeaders($res, false);
+        //        $this->pauseForRateLimit($res, false);
+        //
+        //        try {
+        //            $json = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        //        } catch (JsonException $e) {
+        //            //  error response, not an exception.
+        //            throw new ImporterHttpException(sprintf('AuthenticatedJsonPost JSON: %s', $e->getMessage()), 0, $e);
         //        }
         //
-        //        return $return;
+        //        return $json;
     }
 
     //    private function reportAndPause(string $type, int $remaining, int $reset, bool $fromErrorSituation): void
@@ -409,13 +388,32 @@ abstract class Request
     //        //        }
     //    }
 
-    public function getRemaining(): int
+    /**
+     * @throws ImporterErrorException
+     * @throws ImporterHttpException
+     * @throws AgreementExpiredException
+     * @throws RateLimitException
+     */
+    protected function authenticatedPost(array $body): array
     {
-        return $this->remaining;
+        return $this->authenticatedByMethod('POST', $body);
     }
 
-    public function getReset(): int
+    protected function calculateAuthString(): void
     {
-        return $this->reset;
+        $url              = strtolower(substr($this->url, strpos($this->url, '/')));
+        $integrationKey   = base64_decode($this->accessKey, true);
+        $plainKey         = strtoupper($this->method)."\n".$url;
+
+        // Log::debug('calculateAuthString', [$url, $integrationKey, $plainKey]);
+
+        // algo, data, key.
+        $signature        = hash_hmac('sha256', $plainKey, $integrationKey, true);
+        $base64sig        = base64_encode($signature);
+        $authString       = 'FIApiAUTH:'.$this->userId.':'.$base64sig.':'.$url;
+
+        // Log::debug('calculateAuthString', ['base64_sig' => $base64sig, 'authString' => $authString]);
+
+        $this->authString = $authString;
     }
 }

@@ -43,6 +43,11 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
 {
     private ImportJob $importJob;
 
+    public function collectAccounts(): MessageBag
+    {
+        return new MessageBag();
+    }
+
     public function getFlowName(): string
     {
         return 'sophtron';
@@ -60,11 +65,6 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
     }
 
     public function validate(): MessageBag
-    {
-        return new MessageBag();
-    }
-
-    public function collectAccounts(): MessageBag
     {
         return new MessageBag();
     }

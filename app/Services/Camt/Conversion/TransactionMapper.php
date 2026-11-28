@@ -55,6 +55,17 @@ final class TransactionMapper
         $this->accountIdentificationSuffixes = ['id', 'iban', 'number', 'name'];
     }
 
+    public function getImportJob(): ImportJob
+    {
+        return $this->importJob;
+    }
+
+    public function setImportJob(ImportJob $importJob): void
+    {
+        $importJob->refreshInstanceIdentifier();
+        $this->importJob = $importJob;
+    }
+
     public function map(array $transactions): array
     {
         Log::debug(sprintf('Now mapping %d transaction(s)', count($transactions)));
@@ -107,6 +118,7 @@ final class TransactionMapper
 
     private function mapTransactionJournal(string $groupHandling, array $split): array
     {
+        Log::debug('mapTransactionJournal', $split);
         $current = ['type' => 'withdrawal']; // perhaps to be overruled later.
 
         /**
@@ -203,12 +215,14 @@ final class TransactionMapper
                 case 'account-iban':
                     // could be multiple, could be mapped.
                     $current                   = $this->mapAccount($current, 'iban', 'source', $data);
+                    Log::debug('account-iban', $current);
 
                     break;
 
                 case 'opposing-iban':
                     // could be multiple, could be mapped.
                     $current                   = $this->mapAccount($current, 'iban', 'destination', $data);
+                    Log::debug('opposing-iban', $current);
 
                     break;
 
@@ -265,6 +279,7 @@ final class TransactionMapper
                     break;
             }
         }
+        Log::debug('End of mapTransactionJournal', $current);
 
         return $current;
     }
@@ -285,7 +300,12 @@ final class TransactionMapper
     private function mapAccount(array $current, string $fieldName, string $direction, array $data): array
     {
         // bravely assume there's just one value in the array:
-        $fieldValue = implode('', $data['data']);
+        if (count($data['data']) > 1) {
+            Log::warning(sprintf('Multiple values found for %s %s: %s', $direction, $fieldName, implode(', ', $data['data'])));
+        }
+        $item       = $data['data'];
+
+        $fieldValue = trim((string) array_first($item));
 
         // replace with mapping, if mapping exists.
         if (array_key_exists($fieldValue, $data['mapping'])) {
@@ -302,6 +322,59 @@ final class TransactionMapper
         }
 
         return $current;
+    }
+
+    private function processAmount(string $groupHandling, array $data): string
+    {
+        // #8367 default amount = 0
+        $return = '0';
+        Log::debug(sprintf('Start with amount at zero ("%s")', $return));
+        if ('group' === $groupHandling || 'split' === $groupHandling) {
+            Log::debug(sprintf('Group handling is "%s"', $groupHandling));
+            // if multiple values, use biggest (... at index 0?)
+            foreach ($data['data'] as $amount) {
+                if (null === $amount) {
+                    // #8367 skip null values
+                    continue;
+                }
+                // always make amount a string.
+                if (!is_string($amount)) {
+                    $amount = (string) $amount;
+                }
+                if ('' !== $amount && 0 !== bccomp($return, $amount, 12)) {
+                    Log::debug(sprintf('Amount is now "%s" instead of "%s"', $amount, $return));
+                    $return = $amount;
+                }
+            }
+        }
+        if ('single' === $groupHandling) {
+            Log::debug(sprintf('Group handling is "%s"', $groupHandling));
+            // if multiple values, use smallest (... at index 1?)
+            foreach ($data['data'] as $amount) {
+                // #8367 skip null values
+                if (null === $amount) {
+                    Log::debug('Amount is NULL, continue.');
+
+                    continue;
+                }
+                if (!is_string($amount)) {
+                    $amount = (string) $amount;
+                }
+                Log::debug(sprintf('Amount is %s.', var_export($amount, true)));
+                // check for null first, should prevent null pointers in abs()
+                if ('' !== $amount && 0 !== bccomp($return, $amount, 12)) {
+                    Log::debug(sprintf('Amount is now "%s" instead of "%s"', $amount, $return));
+                    $return = $amount;
+                }
+            }
+        }
+        if (0 === bccomp('0.0', $return, 12)) {
+            Log::debug('Amount is ZERO, set to "0"');
+            $return = '0';
+        }
+        Log::debug(sprintf('Final amount is "%s"', $return));
+
+        return $return;
     }
 
     private function mapCurrency(mixed $current, string $type, array $data): array
@@ -329,7 +402,7 @@ final class TransactionMapper
      */
     private function sanityCheck(array $current): ?array
     {
-        Log::debug('Start of sanityCheck');
+        Log::debug('Start of sanityCheck', $current);
         // no amount?
         if (!array_key_exists('amount', $current)) {
             Log::error('Array has no amount information, cannot fix.', $current);
@@ -468,7 +541,7 @@ final class TransactionMapper
 
     private function swapAccounts(array $currentTransaction): array
     {
-        Log::debug('swapAccounts');
+        Log::debug('swapAccounts', $currentTransaction);
         $return = $currentTransaction;
 
         foreach ($this->accountIdentificationSuffixes as $suffix) {
@@ -691,69 +764,5 @@ final class TransactionMapper
         }
 
         return $result;
-    }
-
-    private function processAmount(string $groupHandling, array $data): string
-    {
-        // #8367 default amount = 0
-        $return = '0';
-        Log::debug(sprintf('Start with amount at zero ("%s")', $return));
-        if ('group' === $groupHandling || 'split' === $groupHandling) {
-            Log::debug(sprintf('Group handling is "%s"', $groupHandling));
-            // if multiple values, use biggest (... at index 0?)
-            foreach ($data['data'] as $amount) {
-                if (null === $amount) {
-                    // #8367 skip null values
-                    continue;
-                }
-                // always make amount a string.
-                if (!is_string($amount)) {
-                    $amount = (string) $amount;
-                }
-                if ('' !== $amount && 0 !== bccomp($return, $amount, 12)) {
-                    Log::debug(sprintf('Amount is now "%s" instead of "%s"', $amount, $return));
-                    $return = $amount;
-                }
-            }
-        }
-        if ('single' === $groupHandling) {
-            Log::debug(sprintf('Group handling is "%s"', $groupHandling));
-            // if multiple values, use smallest (... at index 1?)
-            foreach ($data['data'] as $amount) {
-                // #8367 skip null values
-                if (null === $amount) {
-                    Log::debug('Amount is NULL, continue.');
-
-                    continue;
-                }
-                if (!is_string($amount)) {
-                    $amount = (string) $amount;
-                }
-                Log::debug(sprintf('Amount is %s.', var_export($amount, true)));
-                // check for null first, should prevent null pointers in abs()
-                if ('' !== $amount && 0 !== bccomp($return, $amount, 12)) {
-                    Log::debug(sprintf('Amount is now "%s" instead of "%s"', $amount, $return));
-                    $return = $amount;
-                }
-            }
-        }
-        if (0 === bccomp('0.0', $return, 12)) {
-            Log::debug('Amount is ZERO, set to "0"');
-            $return = '0';
-        }
-        Log::debug(sprintf('Final amount is "%s"', $return));
-
-        return $return;
-    }
-
-    public function getImportJob(): ImportJob
-    {
-        return $this->importJob;
-    }
-
-    public function setImportJob(ImportJob $importJob): void
-    {
-        $importJob->refreshInstanceIdentifier();
-        $this->importJob = $importJob;
     }
 }

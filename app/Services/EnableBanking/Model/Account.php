@@ -31,20 +31,20 @@ use Illuminate\Support\Facades\Log;
  */
 final class Account
 {
-    private string $uid                 = '';
-    private string $iban                = '';
-    private string $bban                = '';
-    private string $otherIdentification = '';
-    private string $otherScheme         = '';
-    private string $currency            = '';
-    private string $ownerName           = '';
-    private string $displayName         = '';
-    private string $product             = '';
-    private string $accountType         = ''; // API: cash_account_type (CACC, CARD, CASH, LOAN, OTHR, SVGS)
-    private string $usage               = '';
-    private string $details             = '';
+    private string $accountType         = '';
     private array  $balances            = [];
+    private string $bban                = '';
+    private string $currency            = '';
+    private string $details             = '';
+    private string $displayName         = '';
+    private string $iban                = '';
     private string $identificationHash  = '';
+    private string $otherIdentification = '';
+    private string $otherScheme         = ''; // API: cash_account_type (CACC, CARD, CASH, LOAN, OTHR, SVGS)
+    private string $ownerName           = '';
+    private string $product             = '';
+    private string $uid                 = '';
+    private string $usage               = '';
 
     public function __construct() {}
 
@@ -53,6 +53,7 @@ final class Account
         // Log::debug('Called fromArray for EB', $array);
         $account                     = new self();
         $account->uid                = $array['uid'] ?? $array['account_uid'] ?? '';
+        // account identification has is the super unique identifier.
         $account->identificationHash = $array['identification_hash'] ?? '';
 
         // Handle account_id structure per API spec
@@ -103,6 +104,32 @@ final class Account
         return $account;
     }
 
+    public function toArray(): array
+    {
+        return $this->toLocalArray();
+    }
+
+    public function toLocalArray(): array
+    {
+        return [
+            'class'                => self::class,
+            'identification_hash'  => $this->identificationHash,
+            'uid'                  => $this->uid,
+            'iban'                 => $this->iban,
+            'bban'                 => $this->bban,
+            'other_identification' => $this->otherIdentification,
+            'other_scheme'         => $this->otherScheme,
+            'currency'             => $this->currency,
+            'owner_name'           => $this->ownerName,
+            'display_name'         => $this->displayName,
+            'product'              => $this->product,
+            'account_type'         => $this->accountType,
+            'usage'                => $this->usage,
+            'details'              => $this->details,
+            'balances'             => $this->balances,
+        ];
+    }
+
     public static function fromLocalArray(array $array): self
     {
         $account                      = new self();
@@ -122,81 +149,6 @@ final class Account
         $account->balances            = $array['balances'] ?? [];
 
         return $account;
-    }
-
-    public function getUid(): string
-    {
-        return $this->uid;
-    }
-
-    public function getIdentificationHash(): string
-    {
-        return $this->identificationHash;
-    }
-
-    public function setUid(string $uid): void
-    {
-        $this->uid = $uid;
-    }
-
-    public function getIban(): string
-    {
-        return $this->iban;
-    }
-
-    public function setIban(string $iban): void
-    {
-        $this->iban = $iban;
-    }
-
-    public function getBban(): string
-    {
-        return $this->bban;
-    }
-
-    public function setBban(string $bban): void
-    {
-        $this->bban = $bban;
-    }
-
-    public function getCurrency(): string
-    {
-        return $this->currency;
-    }
-
-    public function setCurrency(string $currency): void
-    {
-        $this->currency = $currency;
-    }
-
-    public function getOwnerName(): string
-    {
-        return $this->ownerName;
-    }
-
-    public function setOwnerName(string $ownerName): void
-    {
-        $this->ownerName = $ownerName;
-    }
-
-    public function getDisplayName(): string
-    {
-        return $this->displayName;
-    }
-
-    public function setDisplayName(string $displayName): void
-    {
-        $this->displayName = $displayName;
-    }
-
-    public function getProduct(): string
-    {
-        return $this->product;
-    }
-
-    public function setProduct(string $product): void
-    {
-        $this->product = $product;
     }
 
     public function getAccountType(): string
@@ -219,34 +171,24 @@ final class Account
         $this->balances = $balances;
     }
 
-    public function getOtherIdentification(): string
+    public function getBban(): string
     {
-        return $this->otherIdentification;
+        return $this->bban;
     }
 
-    public function setOtherIdentification(string $otherIdentification): void
+    public function setBban(string $bban): void
     {
-        $this->otherIdentification = $otherIdentification;
+        $this->bban = $bban;
     }
 
-    public function getOtherScheme(): string
+    public function getCurrency(): string
     {
-        return $this->otherScheme;
+        return $this->currency;
     }
 
-    public function setOtherScheme(string $otherScheme): void
+    public function setCurrency(string $currency): void
     {
-        $this->otherScheme = $otherScheme;
-    }
-
-    public function getUsage(): string
-    {
-        return $this->usage;
-    }
-
-    public function setUsage(string $usage): void
-    {
-        $this->usage = $usage;
+        $this->currency = $currency;
     }
 
     public function getDetails(): string
@@ -257,6 +199,16 @@ final class Account
     public function setDetails(string $details): void
     {
         $this->details = $details;
+    }
+
+    public function getDisplayName(): string
+    {
+        return $this->displayName;
+    }
+
+    public function setDisplayName(string $displayName): void
+    {
+        $this->displayName = $displayName;
     }
 
     public function getFullName(): string
@@ -281,34 +233,83 @@ final class Account
         return '(no name)';
     }
 
+    public function getIban(): string
+    {
+        return $this->iban;
+    }
+
+    public function setIban(string $iban): void
+    {
+        $this->iban = $iban;
+    }
+
+    public function getIdentificationHash(): string
+    {
+        return $this->identificationHash;
+    }
+
     public function getIdentifier(): string
     {
         return $this->uid;
     }
 
-    public function toLocalArray(): array
+    public function getOtherIdentification(): string
     {
-        return [
-            'class'                => self::class,
-            'identification_hash'  => $this->identificationHash,
-            'uid'                  => $this->uid,
-            'iban'                 => $this->iban,
-            'bban'                 => $this->bban,
-            'other_identification' => $this->otherIdentification,
-            'other_scheme'         => $this->otherScheme,
-            'currency'             => $this->currency,
-            'owner_name'           => $this->ownerName,
-            'display_name'         => $this->displayName,
-            'product'              => $this->product,
-            'account_type'         => $this->accountType,
-            'usage'                => $this->usage,
-            'details'              => $this->details,
-            'balances'             => $this->balances,
-        ];
+        return $this->otherIdentification;
     }
 
-    public function toArray(): array
+    public function setOtherIdentification(string $otherIdentification): void
     {
-        return $this->toLocalArray();
+        $this->otherIdentification = $otherIdentification;
+    }
+
+    public function getOtherScheme(): string
+    {
+        return $this->otherScheme;
+    }
+
+    public function setOtherScheme(string $otherScheme): void
+    {
+        $this->otherScheme = $otherScheme;
+    }
+
+    public function getOwnerName(): string
+    {
+        return $this->ownerName;
+    }
+
+    public function setOwnerName(string $ownerName): void
+    {
+        $this->ownerName = $ownerName;
+    }
+
+    public function getProduct(): string
+    {
+        return $this->product;
+    }
+
+    public function setProduct(string $product): void
+    {
+        $this->product = $product;
+    }
+
+    public function getUid(): string
+    {
+        return $this->uid;
+    }
+
+    public function setUid(string $uid): void
+    {
+        $this->uid = $uid;
+    }
+
+    public function getUsage(): string
+    {
+        return $this->usage;
+    }
+
+    public function setUsage(string $usage): void
+    {
+        $this->usage = $usage;
     }
 }

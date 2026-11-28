@@ -37,10 +37,12 @@ use Traversable;
  */
 final class TransactionsResponse extends Response implements Countable, IteratorAggregate
 {
+    private string $accountIdentificationHash = '';
+    private string $accountUid                = '';
+    private array  $data                      = [];
+
     /** @var Transaction[] */
-    private array  $transactions = [];
-    private string $accountUid   = '';
-    private array  $data         = [];
+    private array $transactions               = [];
 
     public function __construct(array $data = [])
     {
@@ -49,33 +51,14 @@ final class TransactionsResponse extends Response implements Countable, Iterator
         $this->data = $data;
     }
 
-    public static function fromArray(array $array, string $accountUid = ''): self
+    public static function fromArray(array $array, string $accountUid = '', string $accountIdentificationHash = ''): self
     {
-        $response             = new self($array);
-        $response->accountUid = $accountUid;
+        $response                            = new self($array);
+        $response->accountUid                = $accountUid;
+        $response->accountIdentificationHash = $accountIdentificationHash;
         $response->appendResponse($array);
 
         return $response;
-    }
-
-    public function getTransactions(): array
-    {
-        return $this->transactions;
-    }
-
-    public function getAccountUid(): string
-    {
-        return $this->accountUid;
-    }
-
-    public function count(): int
-    {
-        return count($this->transactions);
-    }
-
-    public function getIterator(): Traversable
-    {
-        return new ArrayIterator($this->transactions);
     }
 
     public function appendResponse(array $array): void
@@ -98,15 +81,17 @@ final class TransactionsResponse extends Response implements Countable, Iterator
             Log::debug(sprintf('TransactionsResponse: nested format with %d booked, %d pending transactions', count($booked), count($pending)));
 
             foreach ($booked as $tx) {
-                $tx['account_uid']    = $this->accountUid;
-                $tx['status']         = 'booked';
-                $this->transactions[] = Transaction::fromArray($tx);
+                $tx['account_uid']                 = $this->accountUid;
+                $tx['account_identification_hash'] = $this->accountIdentificationHash;
+                $tx['status']                      = 'booked';
+                $this->transactions[]              = Transaction::fromArray($tx);
             }
 
             foreach ($pending as $tx) {
-                $tx['account_uid']    = $this->accountUid;
-                $tx['status']         = 'pending';
-                $this->transactions[] = Transaction::fromArray($tx);
+                $tx['account_uid']                 = $this->accountUid;
+                $tx['account_identification_hash'] = $this->accountIdentificationHash;
+                $tx['status']                      = 'pending';
+                $this->transactions[]              = Transaction::fromArray($tx);
             }
         }
         if (!array_key_exists('booked', $transactions) && !array_key_exists('pending', $transactions)) {
@@ -114,12 +99,33 @@ final class TransactionsResponse extends Response implements Countable, Iterator
             Log::debug(sprintf('TransactionsResponse: flat format with %d transactions', count($transactions)));
 
             foreach ($transactions as $tx) {
-                $tx['account_uid']    = $this->accountUid;
+                $tx['account_uid']                 = $this->accountUid;
+                $tx['account_identification_hash'] = $this->accountIdentificationHash;
                 // Map Enable Banking status values: BOOK -> booked, PDNG -> pending
-                $status               = $tx['status'] ?? 'BOOK';
-                $tx['status']         = 'BOOK' === $status ? 'booked' : 'pending';
-                $this->transactions[] = Transaction::fromArray($tx);
+                $status                            = $tx['status'] ?? 'BOOK';
+                $tx['status']                      = 'BOOK' === $status ? 'booked' : 'pending';
+                $this->transactions[]              = Transaction::fromArray($tx);
             }
         }
+    }
+
+    public function count(): int
+    {
+        return count($this->transactions);
+    }
+
+    public function getAccountUid(): string
+    {
+        return $this->accountUid;
+    }
+
+    public function getIterator(): Traversable
+    {
+        return new ArrayIterator($this->transactions);
+    }
+
+    public function getTransactions(): array
+    {
+        return $this->transactions;
     }
 }

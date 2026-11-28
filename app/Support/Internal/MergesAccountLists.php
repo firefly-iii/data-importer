@@ -31,6 +31,32 @@ use Illuminate\Support\Facades\Log;
 
 trait MergesAccountLists
 {
+    protected function filterByCurrency(array $fireflyIII, string $currency): array
+    {
+        if ('' === $currency) {
+            return [Constants::ASSET_ACCOUNTS => [], Constants::LIABILITIES => []];
+        }
+        $result = [Constants::ASSET_ACCOUNTS => [], Constants::LIABILITIES => []];
+
+        foreach ($fireflyIII as $key => $accounts) {
+            foreach ($accounts as $account) {
+                if ($currency === $account->currencyCode) {
+                    $result[$key][] = $account;
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    protected function mergeLunchFlowAccountLists(array $lunchFlow, array $applicationAccounts): array
+    {
+        Log::debug('Now merging Lunch Flow account lists.');
+        $generic = ImportServiceAccount::convertLunchFlowArray($lunchFlow);
+
+        return $this->mergeGenericAccountList($generic, $applicationAccounts);
+    }
+
     private function mergeGenericAccountList(array $generic, array $fireflyIII): array
     {
         Log::debug('Now in mergeGenericAccountList');
@@ -115,31 +141,5 @@ trait MergesAccountLists
         }
 
         return $result;
-    }
-
-    protected function filterByCurrency(array $fireflyIII, string $currency): array
-    {
-        if ('' === $currency) {
-            return [Constants::ASSET_ACCOUNTS => [], Constants::LIABILITIES => []];
-        }
-        $result = [Constants::ASSET_ACCOUNTS => [], Constants::LIABILITIES => []];
-
-        foreach ($fireflyIII as $key => $accounts) {
-            foreach ($accounts as $account) {
-                if ($currency === $account->currencyCode) {
-                    $result[$key][] = $account;
-                }
-            }
-        }
-
-        return $result;
-    }
-
-    protected function mergeLunchFlowAccountLists(array $lunchFlow, array $applicationAccounts): array
-    {
-        Log::debug('Now merging Lunch Flow account lists.');
-        $generic = ImportServiceAccount::convertLunchFlowArray($lunchFlow);
-
-        return $this->mergeGenericAccountList($generic, $applicationAccounts);
     }
 }

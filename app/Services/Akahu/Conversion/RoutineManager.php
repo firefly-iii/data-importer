@@ -35,9 +35,9 @@ final class RoutineManager implements RoutineManagerInterface
 {
     use CreatesAccounts;
 
-    private ImportJob $importJob;
-
     private const int CREATE_ACCOUNT_SENTINEL_ID = 0;
+
+    private ImportJob $importJob;
 
     public function __construct(ImportJob $importJob)
     {
@@ -49,11 +49,6 @@ final class RoutineManager implements RoutineManagerInterface
     public function getServiceAccounts(): array
     {
         return $this->importJob->getServiceAccounts();
-    }
-
-    public function getImportJob(): ImportJob
-    {
-        return $this->importJob;
     }
 
     public function start(): array
@@ -85,5 +80,10 @@ final class RoutineManager implements RoutineManagerInterface
         }
 
         return $fireflyAccountId;
+    }
+
+    public function getImportJob(): ImportJob
+    {
+        return $this->importJob;
     }
 }

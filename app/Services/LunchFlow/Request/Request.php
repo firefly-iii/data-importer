@@ -38,10 +38,10 @@ use SensitiveParameter;
  */
 abstract class Request
 {
+    private string $apiKey;
     private string $base;
     private float $timeOut = 3.14;
     private string $url;
-    private string $apiKey;
 
     /**
      * @throws ImporterHttpException
@@ -57,6 +57,11 @@ abstract class Request
      * @throws ImporterHttpException
      */
     abstract public function put(): Response;
+
+    public function setApiKey(#[SensitiveParameter] string $apiKey): void
+    {
+        $this->apiKey = $apiKey;
+    }
 
     public function setTimeOut(float $timeOut): void
     {
@@ -87,8 +92,8 @@ abstract class Request
             if (method_exists($e, 'hasResponse') && !$e->hasResponse()) {
                 throw new ImporterHttpException(sprintf('Exception: %s', $e->getMessage()));
             }
-            $body                  = method_exists($e, 'getResponse') ? (string) $e->getResponse()->getBody() : '';
-            $exception             = new ImporterHttpException(sprintf('Transfer exception leads to error: %s', $body), 0, $e);
+            $body      = method_exists($e, 'getResponse') ? (string) $e->getResponse()->getBody() : '';
+            $exception = new ImporterHttpException(sprintf('Transfer exception leads to error: %s', $body), 0, $e);
             if (method_exists($e, 'getResponse') && method_exists($e, 'hasResponse') && $e->hasResponse()) {
                 $exception->statusCode = $e->getResponse() ? $e->getResponse()->getStatusCode() : 0;
             }
@@ -150,10 +155,5 @@ abstract class Request
         // config here
 
         return new Client(['connect_timeout' => $this->timeOut]);
-    }
-
-    public function setApiKey(#[SensitiveParameter] string $apiKey): void
-    {
-        $this->apiKey = $apiKey;
     }
 }

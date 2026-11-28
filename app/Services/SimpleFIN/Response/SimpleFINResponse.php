@@ -34,8 +34,8 @@ use Psr\Http\Message\ResponseInterface;
 abstract class SimpleFINResponse implements SharedResponseInterface
 {
     private array $data = [];
-    private readonly int $statusCode;
     private readonly string $rawBody;
+    private readonly int $statusCode;
 
     public function __construct(ResponseInterface $response)
     {
@@ -49,34 +49,11 @@ abstract class SimpleFINResponse implements SharedResponseInterface
     }
 
     /**
-     * Check if the response has an error
-     */
-    public function hasError(): bool
-    {
-        return $this->statusCode >= 400;
-    }
-
-    /**
      * Get the HTTP status code
      */
     public function getStatusCode(): int
     {
         return $this->statusCode;
-    }
-
-    public function getRawBody(): string
-    {
-        return $this->rawBody;
-    }
-
-    public function getData(): array
-    {
-        return $this->data;
-    }
-
-    protected function setData(array $data): void
-    {
-        $this->data = $data;
     }
 
     private function parseResponse(): void
@@ -106,5 +83,28 @@ abstract class SimpleFINResponse implements SharedResponseInterface
 
         $this->data = $decoded;
         Log::debug('SimpleFIN Response parsed successfully');
+    }
+
+    /**
+     * Check if the response has an error
+     */
+    public function hasError(): bool
+    {
+        return $this->statusCode >= 400;
+    }
+
+    public function getData(): array
+    {
+        return $this->data;
+    }
+
+    protected function setData(array $data): void
+    {
+        $this->data = $data;
+    }
+
+    public function getRawBody(): string
+    {
+        return $this->rawBody;
     }
 }

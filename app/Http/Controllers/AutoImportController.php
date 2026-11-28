@@ -94,14 +94,14 @@ final class AutoImportController extends Controller
         Log::info($string);
     }
 
-    public function line(string $string): void
-    {
-        Log::debug(sprintf("%s: %s\n", Carbon::now()->format('Y-m-d H:i:s'), $string));
-    }
-
     public function error($string, $verbosity = null): void
     {
         Log::error($string);
+    }
+
+    public function line(string $string): void
+    {
+        Log::debug(sprintf("%s: %s\n", Carbon::now()->format('Y-m-d H:i:s'), $string));
     }
 
     public function warn(mixed $string): void

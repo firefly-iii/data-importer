@@ -42,19 +42,6 @@ final class RoutineManager
         $importJob->refreshInstanceIdentifier();
     }
 
-    public function getImportJob(): ImportJob
-    {
-        return $this->importJob;
-    }
-
-    private function setConfiguration(): void
-    {
-        $this->infoCollector = new InfoCollector();
-        $this->apiSubmitter  = new ApiSubmitter();
-        $this->apiSubmitter->setImportJob($this->importJob);
-        Log::debug('Created APISubmitter in RoutineManager');
-    }
-
     /**
      * @throws ImporterErrorException
      */
@@ -80,5 +67,18 @@ final class RoutineManager
             count($this->importJob->submissionStatus->warnings),
             count($this->importJob->submissionStatus->errors)
         ));
+    }
+
+    private function setConfiguration(): void
+    {
+        $this->infoCollector = new InfoCollector();
+        $this->apiSubmitter  = new ApiSubmitter();
+        $this->apiSubmitter->setImportJob($this->importJob);
+        Log::debug('Created APISubmitter in RoutineManager');
+    }
+
+    public function getImportJob(): ImportJob
+    {
+        return $this->importJob;
     }
 }

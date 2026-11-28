@@ -45,9 +45,9 @@ final class RoutineManager implements RoutineManagerInterface
     private ColumnValueConverter $columnValueConverter;
     private Configuration $configuration;
     private CSVFileProcessor $csvFileProcessor;
+    private ImportJob $importJob;
     private LineProcessor $lineProcessor;
     private PseudoTransactionProcessor $pseudoTransactionProcessor;
-    private ImportJob $importJob;
     private ImportJobRepository $repository;
 
     public function __construct(ImportJob $importJob)

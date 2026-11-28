@@ -2,6 +2,47 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## v2.3.6 - 2026-10-18
+
+> [!WARNING]
+> Some changes in this release may lead to duplicate transactions. This is caused by changes in the data handling routines. This is unfortunate, but a result of new insights, changed APIs and other minor fixes. My apologies for any inconvenience. I try to avoid these kinds of changes, but it can't always be helped.
+
+<!-- summary: In this release some small but important bugs were fixed for Enable Banking and Akahu -->
+
+### Fixed
+- [PR 1431](https://github.com/firefly-iii/data-importer/pull/1431) (Add "akahu" to flow enum in v3 config schema) created by @Void4506
+- [PR 1469](https://github.com/firefly-iii/data-importer/pull/1431) (Request the longest Enable Banking consent the bank allows ) created by @VladAdGad
+- [Issue 12394](https://github.com/firefly-iii/firefly-iii/issues/12394) ([Data Importer] camt.053 import - Transfer not detected between asset accounts within <RltdPties>) reported by @phandox
+- [Issue 12620](https://github.com/firefly-iii/firefly-iii/issues/12620) (Add UETR Field to Data Importer) reported by @Audifire
+- [Issue 12719](https://github.com/firefly-iii/firefly-iii/issues/12719) (CAMT53 no opposing account extracted) reported by @devsmax
+- [Issue 12840](https://github.com/firefly-iii/firefly-iii/issues/12840) (Evidence pack: Enable Banking BBAN-only feeds never match own accounts) reported by @VladAdGad
+- [Issue 12896](https://github.com/firefly-iii/firefly-iii/issues/12896) (Unable to load a downloaded configuration file with data source Akahu) reported by @Void4506
+- [Issue 12926](https://github.com/firefly-iii/firefly-iii/issues/12926) (SimpleFIN conversion fails when account IDs contain only digits due to PHP array-key coercion - small change with solution (AI helped)) reported by @Grish-Lon
+- [Issue 12943](https://github.com/firefly-iii/firefly-iii/issues/12943) (Data importer 2.3.5: CAMT import leaves every description empty) reported by @Cloud-Tickler
+- [Issue 12974](https://github.com/firefly-iii/firefly-iii/issues/12974) (SimpleFIN import converts accounts that are not in the configuration.) reported by @bandlaw12
+- [Issue 13031](https://github.com/firefly-iii/firefly-iii/issues/13031) (Importer crashes with SimpleFIN) reported by @JVorbeck
+- [Issue 13078](https://github.com/firefly-iii/firefly-iii/issues/13078) ([Data Importer] Enable Banking (Triodos NL): card payments fail with "Source and destination are the same") reported by @jamgian
+- [Issue 13111](https://github.com/firefly-iii/firefly-iii/issues/13111) (Wrong links in Data Importer release page) reported by @konjas
+- [Issue 13115](https://github.com/firefly-iii/firefly-iii/issues/13115) (Enable Banking: rows silently dropped when two accounts at one bank share an entry_reference) reported by @csoghoian
+- [Issue 13122](https://github.com/firefly-iii/firefly-iii/issues/13122) (When no transactions are downloaded from Enable Banking, we get an error) reported by @pvieira84
+- [Issue 13127](https://github.com/firefly-iii/firefly-iii/issues/13127) (CAMT.052 import: Preserve ultimate creditor (UltmtCdtr) for card and payment provider transactions) reported by @hpoperator86
+- [Issue 13156](https://github.com/firefly-iii/firefly-iii/issues/13156) (Data importer - error when using "Drop level-D data, sum and merge") reported by @weloic
+- [Discussion 13180](https://github.com/orgs/firefly-iii/discussions/13180) (Mapping data and refunds from same account) started by @SanderDevCode
+- [Issue 13194](https://github.com/firefly-iii/firefly-iii/issues/13194) (Enable Banking flow: transient API timeout -> HTTP 500 fatal (Call to undefined method GuzzleHttp\Exception\ConnectException::getResponse())) reported by @aitkar
+- [Issue 13122](https://github.com/firefly-iii/firefly-iii/issues/13122) (When no transactions are downloaded from Enable Banking, we get an error) reported by @pvieira84
+- [Issue 13223](https://github.com/firefly-iii/firefly-iii/issues/13223) (The closed account asset stops entire bank) reported by @VladAdGad
+- [Issue 13224](https://github.com/firefly-iii/firefly-iii/issues/13224) (PL Bank Alior fail with 422 error when there is more than 50 records) reported by @VladAdGad
+- [Issue 13296](https://github.com/firefly-iii/firefly-iii/issues/13296) (API: all past transactions returned when querying a tag currently without transactions) reported by @pvieira84
+- [Discussion 13270](https://github.com/orgs/firefly-iii/discussions/13270) (Is there a CSV encoding option?) started by @Exor
+
+### Added
+
+- Expand Enable Banking import with new date fields.
+
+### Security
+- Fixed some unescaped data, reported by @router0mail.
+- Fixed URL parsing issues, reported by Claude.
+
 ## v2.3.5 - 2026-09-23
 
 <!-- summary: This release fixes various Enable Banking and other issues. -->
@@ -12,7 +53,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 - [Issue 12303](https://github.com/firefly-iii/firefly-iii/issues/12303) (Use vanity URL for profile link on importer landing page) reported by @KentaKariya
 - [Issue 12419](https://github.com/firefly-iii/firefly-iii/issues/12419) (When no transactions are downloaded from GoCardless, we get an error) reported by @pvieira84
-- #12447
+- [PR 12447](https://github.com/firefly-iii/firefly-iii/pull/12447) (Bump vite from 8.1.0 to 8.1.3) reported by @dependabot[bot]
 - [Issue 12493](https://github.com/firefly-iii/firefly-iii/issues/12493) (Data Importer with Enable  Banking.  Fatal error: file_get_contents(): errno=21 Is a directory in SecretManager.php due to missing is_file check) reported by @oleksiips
 - [Issue 12523](https://github.com/firefly-iii/firefly-iii/issues/12523) (ENABLE_BANKING_IMPORT_IP_HEADER not applied during NewJobDataCollector::collectAccounts(). PSU-IP-Address still missing on GetAccountDetailsRequest) reported by @AndreasSkarmarkJakobsen
 - [Issue 12532](https://github.com/firefly-iii/firefly-iii/issues/12532) (Pagination continuation_key request sends mismatched dateFrom, causing 422 and silently dropping all transactions for large-history accounts) reported by @AndreasSkarmarkJakobsen
@@ -20,10 +61,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - [Issue 12541](https://github.com/firefly-iii/firefly-iii/issues/12541) (TypeError: Cannot assign null to institutionLogo property when LunchFlow account has no logo) reported by @anshul-rao
 - [Issue 12549](https://github.com/firefly-iii/firefly-iii/issues/12549) (Data importer `GenerateTransactions->appendNegativeAmountInfo` checks `destIban` against `bbanKey`) reported by @fitzchivalrik
 - [Issue 12553](https://github.com/firefly-iii/firefly-iii/issues/12553) (Enable Banking /auth fails with 422 (consent validity > 7776000s) when the 90-day window crosses a DST transition) reported by @Fziraji
-- #12620
-- #12720
-- #12804
-- #12840
+- [Issue 12620](https://github.com/firefly-iii/firefly-iii/issues/12620) (Add UETR Field to Data Importer) reported by @Audifire
+- [Issue 12720](https://github.com/firefly-iii/firefly-iii/issues/12720) (Description concatenation not working) reported by @devsmax
+- [Issue 12804](https://github.com/firefly-iii/firefly-iii/issues/12804) (Data Importer: Enable Banking authentication page returns HTTP 500 when private key is unset) reported by @butsify
+- [Issue 12840](https://github.com/firefly-iii/firefly-iii/issues/12840) (Evidence pack: Enable Banking BBAN-only feeds never match own accounts) reported by @VladAdGad
 - Merged [PR 1314](https://github.com/firefly-iii/data-importer/pull/1314) by @RustyPotato
 
 ## v2.3.4 - 2026-06-30

@@ -31,27 +31,27 @@ namespace App\Services\Akahu\Model\Transaction;
 final class Meta
 {
     // The particulars field set on this transaction.
-    private ?string $particulars    = null;
+    private ?string $cardSuffix     = null;
 
     // The code field set on this transaction.
     private ?string $code           = null;
 
     // The reference field set on this transaction.
-    private ?string $reference      = null;
+    private ?Conversion $conversion = null;
 
     // The formatted NZ bank account number of the other party to this transaction
-    private ?string $otherAccount   = null;
+    private ?string $logo           = null;
 
     // If this transaction was made in another currency, details about the currency conversion.
-    private ?Conversion $conversion = null;
+    private ?string $otherAccount   = null;
 
     // If this transaction was made with a credit or debit card, the last four digits of the
     // card number.
-    private ?string $cardSuffix     = null;
+    private ?string $particulars    = null;
 
     // URL of a .png image for this transaction. This is typically the logo of the transaction
     // merchant. If no logo is available, a placeholder image is provided.
-    private ?string $logo           = null;
+    private ?string $reference      = null;
 
     /**
      * Parse a meta structure from an Akahu api json response
@@ -75,9 +75,9 @@ final class Meta
         return $meta;
     }
 
-    public function getParticulars(): ?string
+    public function getCardSuffix(): ?string
     {
-        return $this->particulars;
+        return $this->cardSuffix;
     }
 
     public function getCode(): ?string
@@ -85,9 +85,14 @@ final class Meta
         return $this->code;
     }
 
-    public function getReference(): ?string
+    public function getConversion(): ?Conversion
     {
-        return $this->reference;
+        return $this->conversion;
+    }
+
+    public function getLogo(): ?string
+    {
+        return $this->logo;
     }
 
     public function getOtherAccount(): ?string
@@ -95,18 +100,13 @@ final class Meta
         return $this->otherAccount;
     }
 
-    public function getConversion(): ?Conversion
+    public function getParticulars(): ?string
     {
-        return $this->conversion;
+        return $this->particulars;
     }
 
-    public function getCardSuffix(): ?string
+    public function getReference(): ?string
     {
-        return $this->cardSuffix;
-    }
-
-    public function getLogo(): ?string
-    {
-        return $this->logo;
+        return $this->reference;
     }
 }

@@ -31,11 +31,11 @@ use Illuminate\Support\Facades\Log;
 
 final class TransactionConverter
 {
-    private ImportJob $importJob;
-    private bool $isRules        = true;
+    private int  $defaultAccount = 0;
     private bool $errorIfHash    = true;
     private bool $fireWebhooks   = true;
-    private int  $defaultAccount = 0;
+    private ImportJob $importJob;
+    private bool $isRules        = true;
 
     public function __construct(ImportJob $importJob)
     {
@@ -56,11 +56,6 @@ final class TransactionConverter
         }
 
         return $result;
-    }
-
-    public function getImportJob(): ImportJob
-    {
-        return $this->importJob;
     }
 
     private function convertTransaction(Transaction $original): array
@@ -106,6 +101,17 @@ final class TransactionConverter
         return $return;
     }
 
+    private function appendPositiveAmountInfo(array $split, Transaction $original): array
+    {
+        $accountId               = $original->userInstitutionAccountId;
+        $appAccountId            = $this->importJob->getConfiguration()->getAccounts()[$accountId] ?? $this->defaultAccount;
+        $split['type']           = 'deposit';
+        $split['source_name']    = '' === $original->merchant ? '(unknown revenue account)' : $original->merchant;
+        $split['destination_id'] = $appAccountId;
+
+        return $split;
+    }
+
     private function appendNegativeAmountInfo(array $split, Transaction $original): array
     {
         $accountId                 = $original->userInstitutionAccountId;
@@ -116,14 +122,8 @@ final class TransactionConverter
         return $split;
     }
 
-    private function appendPositiveAmountInfo(array $split, Transaction $original): array
+    public function getImportJob(): ImportJob
     {
-        $accountId               = $original->userInstitutionAccountId;
-        $appAccountId            = $this->importJob->getConfiguration()->getAccounts()[$accountId] ?? $this->defaultAccount;
-        $split['type']           = 'deposit';
-        $split['source_name']    = '' === $original->merchant ? '(unknown revenue account)' : $original->merchant;
-        $split['destination_id'] = $appAccountId;
-
-        return $split;
+        return $this->importJob;
     }
 }

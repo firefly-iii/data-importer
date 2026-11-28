@@ -25,9 +25,14 @@ declare(strict_types=1);
 namespace App\Services\EnableBanking\Conversion\Routine;
 
 use App\Models\ImportJob;
+use App\Services\CSV\Conversion\Task\AbstractTask;
+use App\Services\CSV\Conversion\Task\Accounts;
 use App\Services\EnableBanking\Model\Transaction;
 use App\Services\Shared\Configuration\Configuration;
+use App\Services\Shared\Import\Routine\GetsDefaultAccount;
+use App\Services\Shared\Import\Routine\GetsPrimaryCurrency;
 use App\Support\Http\CollectsAccounts;
+use App\Support\Internal\DuplicateSafetyCatch;
 use Carbon\Carbon;
 use GrumpyDictator\FFIIIApiSupport\Exceptions\ApiHttpException;
 use Illuminate\Support\Facades\Log;
@@ -38,6 +43,9 @@ use Illuminate\Support\Facades\Log;
 final class GenerateTransactions
 {
     use CollectsAccounts;
+    use DuplicateSafetyCatch;
+    use GetsDefaultAccount;
+    use GetsPrimaryCurrency;
 
     private array $accounts;
     private Configuration $configuration;
@@ -62,6 +70,7 @@ final class GenerateTransactions
         Log::debug('Enable Banking: Defer account search to trait.');
 
         $array = $this->collectAllTargetAccounts();
+        $this->getPrimaryCurrency();
         foreach ($array as $number => $info) {
             $this->targetAccounts[$number] = $info['id'];
             $this->targetTypes[$number]    = $info['type'];
@@ -73,6 +82,7 @@ final class GenerateTransactions
 
     public function getTransactions(array $transactions): array
     {
+        $this->getDefaultAccount($this->configuration->getDefaultAccount());
         Log::debug('Now generate transactions.');
         $return = [];
 
@@ -119,6 +129,8 @@ final class GenerateTransactions
             'notes'              => $entry->getNotes(),
             'external_id'        => $entry->getTransactionId(),
             'internal_reference' => $entry->accountUid,
+            'book_date'          => $entry->bookingDate instanceof Carbon ? $entry->bookingDate->toW3cString() : null,
+            'process_date'       => $entry->valueDate instanceof Carbon ? $entry->valueDate->toW3cString() : null,
         ];
 
         if (1 === bccomp($entry->transactionAmount, '0')) {
@@ -132,7 +144,28 @@ final class GenerateTransactions
         }
 
         $return['transactions'][] = $transaction;
-        Log::debug(sprintf('[%s] Parsed Enable Banking transaction "%s".', config('importer.version'), $entry->getTransactionId()));
+
+        // run the Accounts task.
+        Log::debug('Will now run abstract tasks');
+        $tasks                    = [Accounts::class];
+
+        /** @var string $task */
+        foreach ($tasks as $task) {
+            Log::debug(sprintf('Now running task %s', $task));
+
+            /** @var AbstractTask $object */
+            $object = app($task);
+            if ($object->requiresDefaultAccount()) {
+                $object->setAccount($this->defaultAccount);
+            }
+            if ($object->requiresTransactionCurrency()) {
+                $object->setTransactionCurrency($this->primaryCurrency);
+            }
+
+            $return = $object->process($return);
+        }
+
+        Log::debug(sprintf('[%s] Parsed Enable Banking transaction "%s".', config('importer.version'), $entry->getTransactionId()), $return);
 
         return $return;
     }
@@ -143,6 +176,7 @@ final class GenerateTransactions
         $transaction['type']           = 'deposit';
         $transaction['amount']         = $entry->transactionAmount;
         $transaction['destination_id'] = (int) $this->accounts[$accountUid];
+        Log::debug(sprintf('Destination ID is now #%d', $transaction['destination_id']));
 
         // Set source info
         $sourceName                    = $entry->getSourceName();
@@ -162,6 +196,7 @@ final class GenerateTransactions
                     $transaction['source_id'] = $this->targetAccounts[$bbanKey];
                     $transaction['type']      = 'transfer';
                     Log::debug(sprintf('Matched source BBAN "nr_%s" to account #%d AND it is an asset account.', $sourceBban, $this->targetAccounts[$bbanKey]));
+                    Log::debug(sprintf('Set source ID to #%d and type to "transfer"', $transaction['source_id']));
                 }
                 if ('asset' !== $this->targetTypes[$bbanKey]) {
                     Log::debug(sprintf(
@@ -179,6 +214,7 @@ final class GenerateTransactions
 
         if ('' !== (string) $sourceIban) {
             $transaction['source_iban'] = $sourceIban;
+            Log::debug(sprintf('Set source iban to "%s"', $sourceIban));
 
             // Check if IBAN is a match. Will overrule BBAN match.
             $match                      = array_key_exists($sourceIban, $this->targetAccounts) && array_key_exists($sourceIban, $this->targetTypes);
@@ -188,6 +224,7 @@ final class GenerateTransactions
                     Log::debug(sprintf('Matched source IBAN "%s" to account #%d AND it is an asset account.', $sourceIban, $this->targetAccounts[$sourceIban]));
                     $transaction['source_id'] = $this->targetAccounts[$sourceIban];
                     $transaction['type']      = 'transfer';
+                    Log::debug(sprintf('Set source ID to #%d and type to "transfer"', $transaction['source_id']));
                 }
                 if ('asset' !== $this->targetTypes[$sourceIban]) {
                     Log::debug(sprintf(
@@ -210,6 +247,16 @@ final class GenerateTransactions
             $transaction['source_name'] = '(unknown source)';
         }
 
+        $transaction                   = $this->positiveTransactionSafetyCatch($transaction, (string) $entry->getSourceName(), (string) $entry->getSourceIban());
+
+        Log::debug(sprintf(
+            'destination_id = %d, source_name = "%s", source_iban = "%s", source_id = "%s"',
+            $transaction['destination_id'] ?? '',
+            $transaction['source_name'] ?? '',
+            $transaction['source_iban'] ?? '',
+            $transaction['source_id'] ?? ''
+        ));
+
         return $transaction;
     }
 
@@ -218,15 +265,19 @@ final class GenerateTransactions
         Log::debug('appendNegativeAmountInfo');
         $transaction['amount']    = bcmul($entry->transactionAmount, '-1');
         $transaction['source_id'] = (int) $this->accounts[$accountUid];
+        Log::debug(sprintf('Source ID is now #%d', $transaction['source_id']));
 
         // Set destination info
         $destName                 = $entry->getDestinationName();
+        Log::debug(sprintf('Destination name is now "%s"', $destName));
         if ($this->configuration->isUseEntireOpposingAddress()) {
             $destName = $entry->getDestinationNameWithAddress();
+            Log::debug(sprintf('Destination name is now "%s"', $destName));
         }
         $destIban                 = $entry->getDestinationIban();
         $destBban                 = $entry->getDestinationBban();
         $bbanKey                  = sprintf('nr_%s', $destBban);
+        Log::debug(sprintf('Destination iban is "%s", destination bban is "%s"', $destIban, $destBban));
 
         if ('' !== (string) $destBban) {
             // check if BBAN is a match (in case there is an IBAN in the BBAN field).
@@ -241,6 +292,7 @@ final class GenerateTransactions
                     ));
                     $transaction['destination_id'] = $this->targetAccounts[$bbanKey];
                     $transaction['type']           = 'transfer';
+                    Log::debug(sprintf('Set destination ID to #%d and type to "transfer".', $transaction['destination_id']));
                 }
                 if ('asset' !== $this->targetTypes[$bbanKey]) {
                     Log::debug(sprintf(
@@ -259,6 +311,7 @@ final class GenerateTransactions
         // Check if IBAN is a match, will overrule BBAN.
         if ('' !== (string) $destIban) {
             $transaction['destination_iban'] = $destIban;
+            Log::debug(sprintf('Set destination iban to "%s"', $destIban));
             $match                           = array_key_exists($destIban, $this->targetAccounts) && array_key_exists($destIban, $this->targetTypes);
             if ($match) {
                 Log::debug(sprintf('Matched source IBAN "%s" to account #%d', $destIban, $this->targetAccounts[$destIban]));
@@ -271,7 +324,9 @@ final class GenerateTransactions
                     ));
                     $transaction['destination_id'] = $this->targetAccounts[$destIban];
                     $transaction['type']           = 'transfer';
+                    Log::debug(sprintf('Set destination ID to #%d and type to "transfer".', $transaction['destination_id']));
                 }
+
                 if ('asset' !== $this->targetTypes[$destIban]) {
                     Log::debug(sprintf(
                         'Matched source IBAN "%s" to account #%d BUT its a "%s" so ignore',
@@ -288,12 +343,29 @@ final class GenerateTransactions
 
         if (null !== $destName) {
             $transaction['destination_name'] = $destName;
+            Log::debug(sprintf('Set destination name to "%s"', $destName));
         }
         if (null === $destName && (!array_key_exists('destination_id', $transaction) || null === $transaction['destination_id'])) {
             $transaction['destination_name'] = '(unknown destination)';
+            Log::debug('Set destination name to(!) "(unknown destination)"');
         }
 
+        $transaction              = $this->negativeTransactionSafetyCatch($transaction, (string) $entry->getDestinationName(), (string) $entry->getDestinationIban());
+
+        Log::debug(sprintf(
+            'source_id = %d, destination_id = "%s", destination_name = "%s", destination_iban = "%s"',
+            $transaction['source_id'],
+            $transaction['destination_id'] ?? '',
+            $transaction['destination_name'] ?? '',
+            $transaction['destination_iban'] ?? ''
+        ));
+
         return $transaction;
+    }
+
+    public function getUserAccounts(): array
+    {
+        return $this->userAccounts;
     }
 
     public function setImportJob(ImportJob $importJob): void
@@ -302,10 +374,5 @@ final class GenerateTransactions
         $this->importJob     = $importJob;
         $this->configuration = $importJob->getConfiguration();
         $this->accounts      = $this->configuration->getAccounts();
-    }
-
-    public function getUserAccounts(): array
-    {
-        return $this->userAccounts;
     }
 }
