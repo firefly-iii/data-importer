@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
-- #13327
+- [Issue 13327](https://github.com/firefly-iii/firefly-iii/issues/13327) ([Data Importer] Enable Banking: all withdrawals imported as deposits (v2.3.6, C24)) reported by @rouvenst
 
 ## v2.3.6 - 2026-10-18
 
