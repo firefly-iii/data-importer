@@ -64,8 +64,8 @@ declare(strict_types=1);
  */
 
 return [
-    'version'                       => 'develop/2026-11-28',
-    'build_time'                    => 1795883435,
+    'version'                       => 'develop/2026-11-29',
+    'build_time'                    => 1795938154,
     'fake_data'                     => env('FAKE_DATA', false),
     'store_fake_data'               => env('STORE_FAKE_DATA', false),
     'stackable_fields'              => ['description', 'notes', 'note'],
