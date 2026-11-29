@@ -4,9 +4,11 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## v2.3.7 - 2026-11-30
 
+<!-- summary: In this release a small but important bug was fixed for Enable Banking -->
+
 ### Fixed
 
-- [Issue 13327](https://github.com/firefly-iii/firefly-iii/issues/13327) ([Data Importer] Enable Banking: all withdrawals imported as deposits (v2.3.6, C24)) reported by @rouvenst
+- [Issue 13327](https://github.com/firefly-iii/firefly-iii/issues/13327) ([Data Importer] Enable Banking: all withdrawals imported as deposits) reported by @rouvenst
 
 ## v2.3.6 - 2026-10-18
 
