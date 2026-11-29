@@ -31,6 +31,7 @@ use App\Services\EnableBanking\Model\Transaction;
 use App\Services\Shared\Configuration\Configuration;
 use App\Services\Shared\Import\Routine\GetsDefaultAccount;
 use App\Services\Shared\Import\Routine\GetsPrimaryCurrency;
+use App\Support\Facades\Steam;
 use App\Support\Http\CollectsAccounts;
 use App\Support\Internal\DuplicateSafetyCatch;
 use Carbon\Carbon;
@@ -165,6 +166,15 @@ final class GenerateTransactions
             $return = $object->process($return);
         }
 
+        // after everything has run, make sure all amounts are positive.
+        foreach ($return['transactions'] as $index => $transaction) {
+            if (!array_key_exists('amount', $return['transactions'][$index])) {
+                Log::warning(sprintf('Transaction #%d has no amount, will set it to 0.', $index));
+                $return['transactions'][$index]['amount'] = '0';
+            }
+            $return['transactions'][$index]['amount'] = Steam::positive($return['transactions'][$index]['amount']);
+        }
+
         Log::debug(sprintf('[%s] Parsed Enable Banking transaction "%s".', config('importer.version'), $entry->getTransactionId()), $return);
 
         return $return;
@@ -263,7 +273,7 @@ final class GenerateTransactions
     private function appendNegativeAmountInfo(string $accountUid, array $transaction, Transaction $entry): array
     {
         Log::debug('appendNegativeAmountInfo');
-        $transaction['amount']    = bcmul($entry->transactionAmount, '-1');
+        $transaction['amount']    = $entry->transactionAmount; // #13327 do not make amount positive.
         $transaction['source_id'] = (int) $this->accounts[$accountUid];
         Log::debug(sprintf('Source ID is now #%d', $transaction['source_id']));
 
