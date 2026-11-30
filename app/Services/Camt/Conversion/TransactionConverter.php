@@ -88,16 +88,26 @@ final class TransactionConverter
                 if ('_ignore' === $role) {
                     Log::debug(sprintf('Field "%s" is ignored!', $field));
                 }
-                // Log::debug(sprintf('Now processing field "%s" with role "%s"', $field, $role));
                 // get by index, so grab it from the appropriate split or get the first one.
                 $value = trim($transaction->getFieldByIndex($field, $i));
                 if ('' !== $value) {
+                    Log::debug(sprintf('Now processing field "%s" with role "%s"', $field, $role));
                     $current[$role] ??= ['data' => [], 'mapping' => []];
+                    if (!array_key_exists($field, $mapping)) {
+                        Log::debug(sprintf('There is no mapping for field "%s" with role "%s".', $field, $role));
+                    }
                     if (array_key_exists($field, $mapping)) {
                         $current[$role]['mapping'] = array_merge($mapping[$field], $current[$role]['mapping']);
                     }
+                    // this piece of code will join multiple values for the same role and field.
+                    // field are unique so this will never happen, but still.
                     $current[$role]['data'][$field] = trim(sprintf('%s %s', $current[$role]['data'][$field] ?? '', $value));
                     $current[$role]['data']         = array_unique($current[$role]['data']);
+
+                    // Log::debug(sprintf('Current data for role "%s"', $role), $current[$role]['data']);
+                }
+                if ('' === $value) {
+                    Log::debug(sprintf('Ignoring field "%s" with role "%s" because value is empty.', $field, $role));
                 }
             }
             $result['transactions'][] = $current;

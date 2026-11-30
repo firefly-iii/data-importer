@@ -184,7 +184,7 @@ final class TransactionMapper
                     break;
 
                 case 'date_process':
-                    // FIXMEperhaps lift into separate method?
+                    // FIXME perhaps lift into separate method?
                     $carbon                    = Carbon::createFromFormat('Y-m-d H:i:s', reset($data['data']));
                     $current['process_date']   = $carbon->toIso8601String();
 
@@ -240,16 +240,29 @@ final class TransactionMapper
 
                 case 'description': // FIXME think about a config value to use both values from level C and D
                     $current['description'] ??= '';
+                    //                    $addition                  = '';
+                    //                    if ('group' === $groupHandling || 'split' === $groupHandling) {
+                    //                        Log::debug('Since it is group, will use ALL description.');
+                    //                        // use first description
+                    //
+                    //                        // $addition = reset($data['data']);
+                    //                    }
+                    //                    if ('single' === $groupHandling) {
+                    //                        // just use the last description
+                    //                        // FIXME use named field?
+                    //                        // Log::debug('Since it is single, will only use the last description.');
+                    //                        $addition = reset($data['data']);
+                    //                        // $addition = end($data['data']);
+                    //
+                    //                    }
+
+                    // 2026-11-30 use all descriptions even in single mode.
                     $addition                  = '';
-                    if ('group' === $groupHandling || 'split' === $groupHandling) {
-                        // use first description
-                        // FIXME use named field?
-                        $addition = reset($data['data']);
+                    if (is_array($data['data'])) {
+                        $addition = trim(implode(' ', $data['data']));
                     }
-                    if ('single' === $groupHandling) {
-                        // just use the last description
-                        // FIXME use named field?
-                        $addition = end($data['data']);
+                    if (!is_array($data['data'])) {
+                        $addition = (string) $data['data'];
                     }
                     $current['description'] .= $addition;
                     Log::debug(sprintf('Description is "%s"', $current['description']));
