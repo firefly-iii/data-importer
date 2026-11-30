@@ -2,6 +2,17 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## v2.3.8 - 2026-12-01
+
+> [!WARNING]
+> Some changes in this release may lead to duplicate transactions. This is caused by changes in the data handling routines. This is unfortunate, but a result of new insights, changed APIs and other minor fixes. My apologies for any inconvenience. I try to avoid these kinds of changes, but it can't always be helped.
+
+<!-- summary: In this release CAMT files with multiple descriptions are merged properly again. -->
+
+### Fixed
+
+- #13335
+
 ## v2.3.7 - 2026-11-30
 
 <!-- summary: In this release a small but important bug was fixed for Enable Banking -->

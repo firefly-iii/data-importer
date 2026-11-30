@@ -33,7 +33,8 @@ final class TransactionConverter
 {
     public function __construct(
         private Configuration $configuration
-    ) {
+    )
+    {
         Log::debug('Constructed TransactionConverter.');
     }
 
@@ -42,7 +43,7 @@ final class TransactionConverter
      */
     public function convert(array $transactions): array
     {
-        $total  = count($transactions);
+        $total = count($transactions);
         Log::debug(sprintf('Convert all %d transactions into pseudo-transactions.', $total));
         $result = [];
 
@@ -76,28 +77,40 @@ final class TransactionConverter
             // loop all available roles, see if they're configured and if so, get the associated field from the transaction.
             // some roles can be configured multiple times, so the $current array may hold multiple values.
             // the final response to this may be to join these fields or only use the last one.
-            $current                  = [];
+            $current = [];
             foreach ($fieldNames as $field) {
-                $field = (string) $field;
+                $field = (string)$field;
 
                 /** @var string $role */
-                $role  = $allRoles[$field] ?? '_ignore';
+                $role = $allRoles[$field] ?? '_ignore';
                 if ('_ignore' !== $role) {
                     Log::debug(sprintf('Field "%s" was given role "%s".', $field, $role));
                 }
                 if ('_ignore' === $role) {
                     Log::debug(sprintf('Field "%s" is ignored!', $field));
                 }
-                // Log::debug(sprintf('Now processing field "%s" with role "%s"', $field, $role));
                 // get by index, so grab it from the appropriate split or get the first one.
                 $value = trim($transaction->getFieldByIndex($field, $i));
                 if ('' !== $value) {
-                    $current[$role] ??= ['data' => [], 'mapping' => []];
+                    Log::debug(sprintf('Now processing field "%s" with role "%s"', $field, $role));
+                    $current[$role] ??= [
+                        'data'    => [],
+                        'mapping' => []
+                    ];
+                    if (!array_key_exists($field, $mapping)) {
+                        Log::debug(sprintf('There is no mapping for field "%s" with role "%s".', $field, $role));
+                    }
                     if (array_key_exists($field, $mapping)) {
                         $current[$role]['mapping'] = array_merge($mapping[$field], $current[$role]['mapping']);
                     }
+                    // this piece of code will join multiple values for the same role and field.
+                    // field are unique so this will never happen, but still.
                     $current[$role]['data'][$field] = trim(sprintf('%s %s', $current[$role]['data'][$field] ?? '', $value));
                     $current[$role]['data']         = array_unique($current[$role]['data']);
+                    // Log::debug(sprintf('Current data for role "%s"', $role), $current[$role]['data']);
+                }
+                if ('' === $value) {
+                    Log::debug(sprintf('Ignoring field "%s" with role "%s" because value is empty.', $field, $role));
                 }
             }
             $result['transactions'][] = $current;
