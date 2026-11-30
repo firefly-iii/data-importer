@@ -11,7 +11,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
-- #13335
+- [Issue 13335](https://github.com/firefly-iii/firefly-iii/issues/13335) ([Data Importer] 2.Description concatenation not working) reported by @slaecker
 
 ## v2.3.7 - 2026-11-30
 
