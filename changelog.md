@@ -8,8 +8,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
-- #13256
-- #13362
+- [Issue 13256](https://github.com/firefly-iii/firefly-iii/issues/13256) (Enable Banking: fall back to the default consent validity when /aspsps fails) reported by @VladAdGad
+- [Issue 13362](https://github.com/firefly-iii/firefly-iii/issues/13362) (Enable Banking: Cached account list overwritten with empty array on cache hit) reported by @mbagdonat
 
 ## v2.3.8 - 2026-12-01
 

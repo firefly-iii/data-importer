@@ -202,8 +202,9 @@ final class LinkController extends Controller
                     return now()->getTimestamp() + $bank->maximumConsentValidity - self::CONSENT_SAFETY_MARGIN;
                 }
             }
-        } catch(ImporterHttpException $e) {
+        } catch (ImporterHttpException $e) {
             Log::error(sprintf('Failed to retrieve banks for country "%s": %s', $country, $e->getMessage()));
+
             return null;
         }
         Log::warning(sprintf('Bank "%s" not found in %s, using the default consent validity.', $bankName, $country));
