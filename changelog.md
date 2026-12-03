@@ -2,6 +2,14 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## v2.3.9 - 2026-12-03
+
+<!-- summary: This release fixes a minor issue in Enable Banking imports. -->
+
+### Fixed
+
+- #13362
+
 ## v2.3.8 - 2026-12-01
 
 > [!WARNING]
