@@ -124,14 +124,18 @@ final class TransactionProcessor
 
             $url                 = config('eb.url');
             $dateFrom            = '' !== $this->configuration->getDateNotBefore() ? $this->configuration->getDateNotBefore() : null;
-            $dateTo              = '' !== $this->configuration->getDateNotAfter() ? $this->configuration->getDateNotAfter() : now()->format('Y-m-d'); // always send today.
+            // Enable Banking rejects date_to without date_from (422 DATE_TO_WITHOUT_DATE_FROM).
+            $dateTo              = null;
+            if (null !== $dateFrom) {
+                $dateTo = '' !== $this->configuration->getDateNotAfter() ? $this->configuration->getDateNotAfter() : now()->format('Y-m-d'); // always send today when date_from is set.
+            }
 
             Log::debug(sprintf(
                 'GetTransactionsRequest parameters: url=%s, accountUid=%s, dateFrom=%s, dateTo=%s',
                 $url,
                 $accountUid,
                 $dateFrom ?? 'null',
-                $dateTo
+                $dateTo ?? 'null'
             ));
 
             $request             = new GetTransactionsRequest($url, $accountUid, $serviceAccount->getIdentificationHash(), $dateFrom, $dateTo);
