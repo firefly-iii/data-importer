@@ -8,6 +8,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- #13256
 - #13362
 
 ## v2.3.8 - 2026-12-01

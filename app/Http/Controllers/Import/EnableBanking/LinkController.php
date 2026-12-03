@@ -195,11 +195,16 @@ final class LinkController extends Controller
         $banksRequest->setTimeOut(config('importer.connection.timeout'));
 
         /** @var ASPSPsResponse $banks */
-        $banks        = $banksRequest->get();
-        foreach ($banks as $bank) {
-            if ($bank->name === $bankName) {
-                return now()->getTimestamp() + $bank->maximumConsentValidity - self::CONSENT_SAFETY_MARGIN;
+        try {
+            $banks = $banksRequest->get();
+            foreach ($banks as $bank) {
+                if ($bank->name === $bankName) {
+                    return now()->getTimestamp() + $bank->maximumConsentValidity - self::CONSENT_SAFETY_MARGIN;
+                }
             }
+        } catch(ImporterHttpException $e) {
+            Log::error(sprintf('Failed to retrieve banks for country "%s": %s', $country, $e->getMessage()));
+            return null;
         }
         Log::warning(sprintf('Bank "%s" not found in %s, using the default consent validity.', $bankName, $country));
 
