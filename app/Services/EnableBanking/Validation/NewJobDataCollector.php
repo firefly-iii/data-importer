@@ -174,9 +174,9 @@ final class NewJobDataCollector implements NewJobDataCollectorInterface
                     $return[] = $account;
                     $cache[]  = $account->toLocalArray();
                 }
+                Cache::put($cacheKey, $cache, 1800); // half an hour
             }
 
-            Cache::put($cacheKey, $cache, 1800); // half an hour
             $this->importJob->setServiceAccounts($return);
             $this->repository->saveToDisk($this->importJob);
         }
