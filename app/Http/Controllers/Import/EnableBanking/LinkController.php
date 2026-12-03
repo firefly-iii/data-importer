@@ -194,8 +194,8 @@ final class LinkController extends Controller
         $banksRequest = new GetASPSPsRequest($url, $country);
         $banksRequest->setTimeOut(config('importer.connection.timeout'));
 
-        /** @var ASPSPsResponse $banks */
         try {
+            /** @var ASPSPsResponse $banks */
             $banks = $banksRequest->get();
             foreach ($banks as $bank) {
                 if ($bank->name === $bankName) {
