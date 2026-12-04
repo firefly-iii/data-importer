@@ -124,14 +124,17 @@ final class TransactionProcessor
 
             $url                 = config('eb.url');
             $dateFrom            = '' !== $this->configuration->getDateNotBefore() ? $this->configuration->getDateNotBefore() : null;
-            $dateTo              = '' !== $this->configuration->getDateNotAfter() ? $this->configuration->getDateNotAfter() : now()->format('Y-m-d'); // always send today.
+            $dateTo              = null;
+            if (null !== $dateFrom) {
+                $dateTo = '' !== $this->configuration->getDateNotAfter() ? $this->configuration->getDateNotAfter() : now()->format('Y-m-d'); // always send today.
+            }
 
             Log::debug(sprintf(
                 'GetTransactionsRequest parameters: url=%s, accountUid=%s, dateFrom=%s, dateTo=%s',
                 $url,
                 $accountUid,
                 $dateFrom ?? 'null',
-                $dateTo
+                $dateTo ?? 'null'
             ));
 
             $request             = new GetTransactionsRequest($url, $accountUid, $serviceAccount->getIdentificationHash(), $dateFrom, $dateTo);

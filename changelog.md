@@ -2,6 +2,16 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## v2.3.10 - 2026-12-03
+
+<!-- summary: This release fixes some minor issues in Enable Banking imports. -->
+
+### Fixed
+
+- [Issue 13256](https://github.com/firefly-iii/firefly-iii/issues/13256) (Enable Banking: fall back to the default consent validity when /aspsps fails) reported by @VladAdGad
+- [Issue 13362](https://github.com/firefly-iii/firefly-iii/issues/13362) (Enable Banking: Cached account list overwritten with empty array on cache hit) reported by @mbagdonat
+- [Issue 13364](https://github.com/firefly-iii/firefly-iii/issues/13364) (Enable Banking: 422 DATE_TO_WITHOUT_DATE_FROM when date_range is 'all' (v2.3.6+)) reported by @asaez85
+
 ## v2.3.9 - 2026-12-03
 
 <!-- summary: This release fixes some minor issues in Enable Banking imports. -->
