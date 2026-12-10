@@ -456,15 +456,20 @@ final class Accounts extends AbstractTask
                 throw new ImporterErrorException($e->getMessage());
             }
             // ignore the result if the account is a payment processor.
-            if(true === $account->isPaymentProcessor) {
+            if (true === $account->isPaymentProcessor) {
                 Log::warning(sprintf('Account "%s" (#%d) is a payment processor and will be ignored.', $account->name, $account->id));
+
                 return null;
             }
 
-
             // catch impossible combination "expense" with "deposit"
             if ('expense' === $account->type && 'deposit' === $transactionType) {
-                Log::debug(sprintf('Out of cheese error (IBAN). Found Found %s account #%d based on IBAN "%s". But not going to use expense/deposit combi.', $account->type, $account->id, $iban));
+                Log::debug(sprintf(
+                    'Out of cheese error (IBAN). Found Found %s account #%d based on IBAN "%s". But not going to use expense/deposit combi.',
+                    $account->type,
+                    $account->id,
+                    $iban
+                ));
                 Log::debug('Firefly III will have to make the correct decision.');
 
                 return null;
