@@ -489,7 +489,11 @@ final class ApiSubmitter
                         unset($transaction['destination_name'], $transaction['destination_iban']);
 
                         $transaction['destination_id'] = $this->mapping[0][$destination];
-                        Log::debug(sprintf('Replaced destination name "%s" with a reference to account id #%d (destination_id)', $destination, $this->mapping[0][$destination]));
+                        Log::debug(sprintf(
+                            'Replaced destination name "%s" with a reference to account id #%d (destination_id)',
+                            $destination,
+                            $this->mapping[0][$destination]
+                        ));
                     }
                 }
                 if ('deposit' === $transaction['type']) {
@@ -507,12 +511,21 @@ final class ApiSubmitter
                             $transaction['source_id']   = $oldSourceId;
                             $transaction['source_name'] = $appAccount->name ?? $transaction['source_name'];
 
-                            Log::warning(sprintf('Out of cheese error: invalid combination "%s" detected, so source_id was restored to "%s" and source_name is set to "%s".', $combination, $oldSourceId, $transaction['source_name']));
+                            Log::warning(sprintf(
+                                'Out of cheese error: invalid combination "%s" detected, so source_id was restored to "%s" and source_name is set to "%s".',
+                                $combination,
+                                $oldSourceId,
+                                $transaction['source_name']
+                            ));
                         }
                         if ('expense-asset' !== $combination) {
                             // valid combination, continue.
                             unset($transaction['destination_name'], $transaction['destination_iban']);
-                            Log::debug(sprintf('Replaced source name "%s" with a reference to account id #%d (source_id)', $source, $this->mapping[0][$source]));
+                            Log::debug(sprintf(
+                                'Replaced source name "%s" with a reference to account id #%d (source_id)',
+                                $source,
+                                $this->mapping[0][$source]
+                            ));
                         }
                     }
                 }
