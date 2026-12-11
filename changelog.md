@@ -8,7 +8,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
-- [Issue 13387](https://github.com/firefly-iii/firefly-iii/issues/13387) ([Data Importer] Enable Banking: incoming transfer between own accounts is imported with source and destination switched) reported by @roedesh
+- [Issue 13387](https://github.com/firefly-iii/firefly-iii/issues/13387) Enable Banking: incoming transfer between own accounts is imported with source and destination switched) reported by @roedesh
 
 ### Added
 
@@ -42,7 +42,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
-- [Issue 13335](https://github.com/firefly-iii/firefly-iii/issues/13335) ([Data Importer] 2.Description concatenation not working) reported by @slaecker
+- [Issue 13335](https://github.com/firefly-iii/firefly-iii/issues/13335) 2.Description concatenation not working) reported by @slaecker
 
 ## v2.3.7 - 2026-11-30
 
@@ -50,7 +50,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
-- [Issue 13327](https://github.com/firefly-iii/firefly-iii/issues/13327) ([Data Importer] Enable Banking: all withdrawals imported as deposits) reported by @rouvenst
+- [Issue 13327](https://github.com/firefly-iii/firefly-iii/issues/13327) Enable Banking: all withdrawals imported as deposits) reported by @rouvenst
 
 ## v2.3.6 - 2026-10-18
 
@@ -62,7 +62,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 - [PR 1431](https://github.com/firefly-iii/data-importer/pull/1431) (Add "akahu" to flow enum in v3 config schema) created by @Void4506
 - [PR 1469](https://github.com/firefly-iii/data-importer/pull/1431) (Request the longest Enable Banking consent the bank allows ) created by @VladAdGad
-- [Issue 12394](https://github.com/firefly-iii/firefly-iii/issues/12394) ([Data Importer] camt.053 import - Transfer not detected between asset accounts within <RltdPties>) reported by @phandox
+- [Issue 12394](https://github.com/firefly-iii/firefly-iii/issues/12394) camt.053 import - Transfer not detected between asset accounts within <RltdPties>) reported by @phandox
 - [Issue 12620](https://github.com/firefly-iii/firefly-iii/issues/12620) (Add UETR Field to Data Importer) reported by @Audifire
 - [Issue 12719](https://github.com/firefly-iii/firefly-iii/issues/12719) (CAMT53 no opposing account extracted) reported by @devsmax
 - [Issue 12840](https://github.com/firefly-iii/firefly-iii/issues/12840) (Evidence pack: Enable Banking BBAN-only feeds never match own accounts) reported by @VladAdGad
@@ -71,7 +71,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - [Issue 12943](https://github.com/firefly-iii/firefly-iii/issues/12943) (Data importer 2.3.5: CAMT import leaves every description empty) reported by @Cloud-Tickler
 - [Issue 12974](https://github.com/firefly-iii/firefly-iii/issues/12974) (SimpleFIN import converts accounts that are not in the configuration.) reported by @bandlaw12
 - [Issue 13031](https://github.com/firefly-iii/firefly-iii/issues/13031) (Importer crashes with SimpleFIN) reported by @JVorbeck
-- [Issue 13078](https://github.com/firefly-iii/firefly-iii/issues/13078) ([Data Importer] Enable Banking (Triodos NL): card payments fail with "Source and destination are the same") reported by @jamgian
+- [Issue 13078](https://github.com/firefly-iii/firefly-iii/issues/13078) Enable Banking (Triodos NL): card payments fail with "Source and destination are the same") reported by @jamgian
 - [Issue 13111](https://github.com/firefly-iii/firefly-iii/issues/13111) (Wrong links in Data Importer release page) reported by @konjas
 - [Issue 13115](https://github.com/firefly-iii/firefly-iii/issues/13115) (Enable Banking: rows silently dropped when two accounts at one bank share an entry_reference) reported by @csoghoian
 - [Issue 13122](https://github.com/firefly-iii/firefly-iii/issues/13122) (When no transactions are downloaded from Enable Banking, we get an error) reported by @pvieira84
