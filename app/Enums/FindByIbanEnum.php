@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /*
  * FindByIbanEnum.php
  * Copyright (c) 2026 james@firefly-iii.org
@@ -23,10 +26,9 @@ namespace App\Enums;
 
 enum FindByIbanEnum: int
 {
-    case NO_MATCH = 0;
-    case MATCH = 1;
+    case NO_MATCH          = 0;
+    case MATCH             = 1;
     case PAYMENT_PROCESSOR = 2;
-    case IMPOSSIBLE_MATCH = 3;
-    case MULTIPLE_MATCHES = 4;
-
+    case IMPOSSIBLE_MATCH  = 3;
+    case MULTIPLE_MATCHES  = 4;
 }

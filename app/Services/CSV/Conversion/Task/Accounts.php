@@ -316,10 +316,13 @@ final class Accounts extends AbstractTask
         // if the result is a find by iban enum, handle it accordingly
         if ($result instanceof FindByIbanEnum) {
             $array['iban'] = null;
+
             switch ($result) {
                 case FindByIbanEnum::PAYMENT_PROCESSOR:
                     Log::debug('Found a payment processor account, will pretend not to have found it.');
+
                     break;
+
                 default:
                     Log::debug('Result from findByIban "%s" is not handled, and that is OK.', $result->name);
             }
@@ -440,7 +443,7 @@ final class Accounts extends AbstractTask
     /**
      * @throws ImporterErrorException
      */
-    private function findByIban(string $iban, string $transactionType): FindByIbanEnum|Account
+    private function findByIban(string $iban, string $transactionType): Account|FindByIbanEnum
     {
         Log::debug(sprintf('Going to search account with IBAN "%s"', $iban));
         $url     = SecretManager::getBaseUrl();
@@ -473,6 +476,7 @@ final class Accounts extends AbstractTask
             // ignore the result if the account is a payment processor.
             if (true === $account->isPaymentProcessor) {
                 Log::warning(sprintf('Account "%s" (#%d) is a payment processor and will be ignored.', $account->name, $account->id));
+
                 return FindByIbanEnum::PAYMENT_PROCESSOR;
             }
 
