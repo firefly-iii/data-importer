@@ -2,6 +2,18 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## v2.3.11 - 2026-12-11
+
+<!-- summary: This release fixes a regression in Enable Banking imports. -->
+
+### Fixed
+
+- #13387
+
+### Added
+
+- Better support for payment processors
+
 ## v2.3.10 - 2026-12-03
 
 <!-- summary: This release fixes some minor issues in Enable Banking imports. -->
