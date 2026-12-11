@@ -55,20 +55,19 @@ final class GenerateTransactions
     private array $targetTypes;
     private array $userAccounts;
 
+    private array $revenueAccountNames;
+    private array $revenueAccounts;
+    private array $revenuePaymentProcessors;
 
-    private array         $revenueAccountNames;
-    private array         $revenueAccounts;
-    private array         $revenuePaymentProcessors;
-
-    private array         $expenseAccountNames;
-    private array         $expenseAccounts;
-    private array         $expensePaymentProcessors;
+    private array $expenseAccountNames;
+    private array $expenseAccounts;
+    private array $expensePaymentProcessors;
 
     public function __construct()
     {
-        $this->targetAccounts = [];
-        $this->targetTypes    = [];
-        $this->userAccounts   = [];
+        $this->targetAccounts           = [];
+        $this->targetTypes              = [];
+        $this->userAccounts             = [];
 
         $this->expenseAccounts          = [];
         $this->expenseAccountNames      = [];

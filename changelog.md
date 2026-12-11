@@ -9,7 +9,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - [Issue 13387](https://github.com/firefly-iii/firefly-iii/issues/13387) Enable Banking: incoming transfer between own accounts is imported with source and destination switched) reported by @roedesh
-- #13408
+- [Issue 13408](https://github.com/firefly-iii/firefly-iii/issues/13408) (Bad debug statement crashes the data importer when converting CSV files) reported by @EddyK69
 
 ### Added
 
