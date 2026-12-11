@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace App\Services\CSV\Conversion\Task;
 
+use App\Enums\FindByIbanEnum;
 use App\Exceptions\ImporterErrorException;
 use App\Services\CSV\Conversion\Support\DeterminesTransactionType;
 use App\Services\Shared\Authentication\SecretManager;
@@ -301,15 +302,32 @@ final class Accounts extends AbstractTask
             $transactionType = (string) ($array['transaction_type'] ?? null);
             $result          = $this->findByIban((string) $array['iban'], $transactionType);
         }
+        if (array_key_exists('iban', $array) && null === $array['iban']) {
+            Log::debug('IBAN field is NULL, will not search for it.');
+        }
+
         if ($result instanceof Account) {
             $return = $result->toArray();
             Log::debug('Result of findByIBAN is not null, returning:', $return);
 
             return $return;
         }
-        if (array_key_exists('iban', $array) && null === $array['iban']) {
-            Log::debug('IBAN field is NULL, will not search for it.');
+
+        // if the result is a find by iban enum, handle it accordingly
+        if ($result instanceof FindByIbanEnum) {
+            $array['iban'] = null;
+
+            switch ($result) {
+                case FindByIbanEnum::PAYMENT_PROCESSOR:
+                    Log::debug('Found a payment processor account, will pretend not to have found it.');
+
+                    break;
+
+                default:
+                    Log::debug('Result from findByIban "%s" is not handled, and that is OK.', $result->name);
+            }
         }
+
         // If the IBAN search result is NULL, but the IBAN itself is not null,
         // data importer will return an array with the IBAN (and optionally the name).
 
@@ -425,7 +443,7 @@ final class Accounts extends AbstractTask
     /**
      * @throws ImporterErrorException
      */
-    private function findByIban(string $iban, string $transactionType): ?Account
+    private function findByIban(string $iban, string $transactionType): Account|FindByIbanEnum
     {
         Log::debug(sprintf('Going to search account with IBAN "%s"', $iban));
         $url     = SecretManager::getBaseUrl();
@@ -445,7 +463,7 @@ final class Accounts extends AbstractTask
         if (0 === count($response)) {
             Log::debug('Found NOTHING in findbyiban.');
 
-            return null;
+            return FindByIbanEnum::NO_MATCH;
         }
 
         if (1 === count($response)) {
@@ -455,6 +473,13 @@ final class Accounts extends AbstractTask
             } catch (ApiException $e) {
                 throw new ImporterErrorException($e->getMessage());
             }
+            // ignore the result if the account is a payment processor.
+            if (true === $account->isPaymentProcessor) {
+                Log::warning(sprintf('Account "%s" (#%d) is a payment processor and will be ignored.', $account->name, $account->id));
+
+                return FindByIbanEnum::PAYMENT_PROCESSOR;
+            }
+
             // catch impossible combination "expense" with "deposit"
             if ('expense' === $account->type && 'deposit' === $transactionType) {
                 Log::debug(sprintf(
@@ -465,7 +490,7 @@ final class Accounts extends AbstractTask
                 ));
                 Log::debug('Firefly III will have to make the correct decision.');
 
-                return null;
+                return FindByIbanEnum::IMPOSSIBLE_MATCH;
             }
             Log::debug(sprintf('[a] Found %s account #%d based on IBAN "%s"', $account->type, $account->id, $iban));
 
@@ -473,7 +498,7 @@ final class Accounts extends AbstractTask
             if (in_array($account->type, ['expense', 'revenue'], true)) {
                 Log::debug('[a] Data importer will pretend not to have found anything. Firefly III must handle the IBAN.');
 
-                return null;
+                return FindByIbanEnum::IMPOSSIBLE_MATCH;
             }
 
             return $account;
@@ -482,11 +507,11 @@ final class Accounts extends AbstractTask
         if (2 === count($response)) {
             Log::debug('Found 2 results, Firefly III will have to make the correct decision.');
 
-            return null;
+            return FindByIbanEnum::MULTIPLE_MATCHES;
         }
         Log::debug(sprintf('Found %d result(s), Firefly III will have to make the correct decision.', count($response)));
 
-        return null;
+        return FindByIbanEnum::NO_MATCH;
     }
 
     /**

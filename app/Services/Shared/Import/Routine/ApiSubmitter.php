@@ -508,7 +508,6 @@ final class ApiSubmitter
                             // invalid combination, restore old values.
                             // use the name from the mapped account if present.
                             $appAccount                 = $this->findApplicationAccountById((int) $this->mapping[0][$source]);
-
                             $transaction['source_id']   = $oldSourceId;
                             $transaction['source_name'] = $appAccount->name ?? $transaction['source_name'];
 
@@ -578,7 +577,7 @@ final class ApiSubmitter
         if (array_key_exists('source_id', $transaction) && array_key_exists('destination_id', $transaction)) {
             Log::debug('Transaction has source_id/destination_id');
             $combi = $this->getAccountCombination($transaction);
-            Log::debug(sprintf('Account type combination is "%s"', $combi));
+            Log::debug(sprintf('Account type combination is "%s" (type = %s)', $combi, $transaction['type']));
             if ('asset-asset' === $combi) {
                 Log::debug('Both accounts are assets, so this transaction is a transfer.');
                 $transaction['type'] = 'transfer';
