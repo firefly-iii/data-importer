@@ -324,7 +324,7 @@ final class Accounts extends AbstractTask
                     break;
 
                 default:
-                    Log::debug('Result from findByIban "%s" is not handled, and that is OK.', $result->name);
+                    Log::debug(sprintf('Result from findByIban "%s" is not handled, and that is OK.', $result->name));
             }
         }
 
