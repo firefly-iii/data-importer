@@ -55,10 +55,12 @@ final class GenerateTransactions
     private Configuration $configuration;
     private array $expenseAccountNames;
     private array $expenseAccounts;
+    private array $expensePaymentProcessors;
     private ImportJob $importJob;
     private array $nordigenAccountInfo;
     private array $revenueAccountNames;
     private array $revenueAccounts;
+    private array $revenuePaymentProcessors;
     private array $targetAccounts;
     private array $targetTypes;
     private array $userAccounts; // contains ALL information on Firefly III asset accounts and liabilities.
@@ -68,14 +70,18 @@ final class GenerateTransactions
      */
     public function __construct()
     {
-        $this->targetAccounts      = [];
-        $this->targetTypes         = [];
-        $this->nordigenAccountInfo = [];
-        $this->userAccounts        = [];
-        $this->expenseAccounts     = [];
-        $this->revenueAccounts     = [];
-        $this->expenseAccountNames = [];
-        $this->revenueAccountNames = [];
+        $this->targetAccounts           = [];
+        $this->targetTypes              = [];
+        $this->nordigenAccountInfo      = [];
+        $this->userAccounts             = [];
+
+        $this->expenseAccounts          = [];
+        $this->expenseAccountNames      = [];
+        $this->expensePaymentProcessors = [];
+
+        $this->revenueAccountNames      = [];
+        $this->revenueAccounts          = [];
+        $this->revenuePaymentProcessors = [];
         bcscale(12);
     }
 
@@ -138,16 +144,18 @@ final class GenerateTransactions
         // do the same for expense accounts.
         $array = $this->collectExpenseAccounts();
         foreach ($array as $number => $info) {
-            $this->expenseAccounts[$number]     = $info['id'];
-            $this->expenseAccountNames[$number] = $info['name'];
-            $this->targetTypes[$number]         = $info['type'];
+            $this->expenseAccounts[$number]          = $info['id'];
+            $this->expenseAccountNames[$number]      = $info['name'];
+            $this->targetTypes[$number]              = $info['type'];
+            $this->expensePaymentProcessors[$number] = $info['is_payment_processor'];
         }
         // do the same for revenue accounts
         $array = $this->collectRevenueAccounts();
         foreach ($array as $number => $info) {
-            $this->revenueAccounts[$number]     = $info['id'];
-            $this->revenueAccountNames[$number] = $info['name'];
-            $this->targetTypes[$number]         = $info['type'];
+            $this->revenueAccounts[$number]          = $info['id'];
+            $this->revenueAccountNames[$number]      = $info['name'];
+            $this->targetTypes[$number]              = $info['type'];
+            $this->revenuePaymentProcessors[$number] = $info['is_payment_processor'];
         }
 
         Log::debug(sprintf('Nordigen: Collected %d target accounts.', count($this->targetAccounts)));
@@ -387,7 +395,7 @@ final class GenerateTransactions
         }
 
         // if the account type (based on IBAN only!) is a revenue or an expense, submit the name as an extra tag.
-        if ($this->isExpenseOrRevenue($accountType, $iban)) {
+        if ($this->isExpenseOrRevenue($accountType, $iban) && !$this->isPaymentProcessor($iban)) {
             Log::debug(sprintf('Recognized "%s" (IBAN) as a Firefly III %s account.', $iban, $accountType));
             $bonusTag    = $name ?? sprintf('(unknown %s account)', $direction);
             $accountName = $this->getRevenueOrExpenseName($iban, $accountType);
@@ -396,6 +404,15 @@ final class GenerateTransactions
                 $transaction['notes'] = sprintf("%s\n\nOriginal account name: %s", $transaction['notes'], $bonusTag);
             }
         }
+        if ($this->isExpenseOrRevenue($accountType, $iban) && $this->isPaymentProcessor($iban)) {
+            Log::debug(sprintf(
+                'Recognized "%s" (IBAN) as a Firefly III %s account and a payment processor, will unset IBAN and use name ("%s") only.',
+                $iban,
+                $accountType,
+                $name
+            ));
+            $iban = null;
+        }
 
         // If the IBAN is not set in the transaction, or the IBAN is not in the array of asset accounts
         if ($this->ibanIsEmpty($iban) || !array_key_exists($iban, $this->targetAccounts)) {
@@ -403,7 +420,7 @@ final class GenerateTransactions
             Log::debug(sprintf('IBAN is "%s", so leave field "%s" empty.', $iban, $ibanKey));
             // The data importer will set the name as it exists in the transaction:
             $transaction[$nameKey] = $name ?? sprintf('(unknown %s account)', $direction);
-            Log::debug(sprintf('Field "%s" will  be set to "%s".', $nameKey, $transaction[$nameKey]));
+            Log::debug(sprintf('Field "%s" will be set to "%s".', $nameKey, $transaction[$nameKey]));
         }
 
         // If the account number is a known target account, but it's not a liability, the data importer knows for sure this is a transfer.
@@ -667,5 +684,10 @@ final class GenerateTransactions
         ];
 
         return str_replace($search, '', $iban);
+    }
+
+    private function isPaymentProcessor(string $iban): bool
+    {
+        return ($this->expensePaymentProcessors[$iban] ?? false) || ($this->revenuePaymentProcessors[$iban] ?? false);
     }
 }

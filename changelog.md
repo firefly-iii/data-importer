@@ -2,17 +2,22 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
-## v2.3.11 - 2026-12-11
+## v2.3.12 - 2026-12-12
 
 <!-- summary: This release fixes a regression in Enable Banking imports. -->
 
 ### Fixed
 
 - [Issue 13387](https://github.com/firefly-iii/firefly-iii/issues/13387) Enable Banking: incoming transfer between own accounts is imported with source and destination switched) reported by @roedesh
+- [Issue 13408](https://github.com/firefly-iii/firefly-iii/issues/13408) (Bad debug statement crashes the data importer when converting CSV files) reported by @EddyK69
 
 ### Added
 
-- Better support for payment processors
+- Better support for payment processors.
+
+## v2.3.11 - 2026-12-1
+
+See v2.3.12
 
 ## v2.3.10 - 2026-12-03
 

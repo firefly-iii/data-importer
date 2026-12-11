@@ -55,11 +55,28 @@ final class GenerateTransactions
     private array $targetTypes;
     private array $userAccounts;
 
+    private array $revenueAccountNames;
+    private array $revenueAccounts;
+    private array $revenuePaymentProcessors;
+
+    private array $expenseAccountNames;
+    private array $expenseAccounts;
+    private array $expensePaymentProcessors;
+
     public function __construct()
     {
-        $this->targetAccounts = [];
-        $this->targetTypes    = [];
-        $this->userAccounts   = [];
+        $this->targetAccounts           = [];
+        $this->targetTypes              = [];
+        $this->userAccounts             = [];
+
+        $this->expenseAccounts          = [];
+        $this->expenseAccountNames      = [];
+        $this->expensePaymentProcessors = [];
+
+        $this->revenueAccountNames      = [];
+        $this->revenueAccounts          = [];
+        $this->revenuePaymentProcessors = [];
+
         bcscale(12);
     }
 
@@ -78,7 +95,26 @@ final class GenerateTransactions
             $this->userAccounts[$number]   = $info;
         }
 
-        Log::debug(sprintf('Enable Banking: Collected %d target accounts.', count($this->targetAccounts)));
+        // do the same for expense accounts.
+        $array = $this->collectExpenseAccounts();
+        foreach ($array as $number => $info) {
+            $this->expenseAccounts[$number]          = $info['id'];
+            $this->expenseAccountNames[$number]      = $info['name'];
+            $this->targetTypes[$number]              = $info['type'];
+            $this->expensePaymentProcessors[$number] = $info['is_payment_processor'];
+        }
+        // do the same for revenue accounts
+        $array = $this->collectRevenueAccounts();
+        foreach ($array as $number => $info) {
+            $this->revenueAccounts[$number]          = $info['id'];
+            $this->revenueAccountNames[$number]      = $info['name'];
+            $this->targetTypes[$number]              = $info['type'];
+            $this->revenuePaymentProcessors[$number] = $info['is_payment_processor'];
+        }
+
+        Log::debug(sprintf('EB: Collected %d target accounts.', count($this->targetAccounts)));
+        Log::debug(sprintf('EB: Collected %d expense accounts.', count($this->expenseAccounts)));
+        Log::debug(sprintf('EB: Collected %d revenue accounts.', count($this->revenueAccounts)));
     }
 
     public function getTransactions(array $transactions): array
