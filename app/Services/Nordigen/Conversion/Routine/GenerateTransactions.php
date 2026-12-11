@@ -415,7 +415,7 @@ final class GenerateTransactions
         }
 
         // If the IBAN is not set in the transaction, or the IBAN is not in the array of asset accounts
-        if ($this->ibanIsEmpty($iban) || !array_key_exists($iban, $this->targetAccounts)) {
+        if ($this->ibanIsEmpty((string) $iban) || !array_key_exists($iban, $this->targetAccounts)) {
             Log::debug(sprintf('"%s" is not a valid IBAN OR not recognized as Firefly III asset account, submit the name only.', $iban));
             Log::debug(sprintf('IBAN is "%s", so leave field "%s" empty.', $iban, $ibanKey));
             // The data importer will set the name as it exists in the transaction:
@@ -433,7 +433,7 @@ final class GenerateTransactions
         }
 
         // if the account number is empty, then it's submitted as is:
-        if ($this->ibanIsEmpty($number) || !array_key_exists($number, $this->targetAccounts)) {
+        if ($this->ibanIsEmpty((string) $number) || !array_key_exists($number, $this->targetAccounts)) {
             Log::debug(sprintf('"%s" is not a valid account number OR not recognized as Firefly III asset account so submitted as-is.', $number));
             Log::debug(sprintf('Account number is "%s", so leave field "%s" empty.', $number, $numberKey));
             // The data importer will set the name in the transaction
