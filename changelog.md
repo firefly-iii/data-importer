@@ -8,7 +8,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
-- #13387
+- [Issue 13387](https://github.com/firefly-iii/firefly-iii/issues/13387) ([Data Importer] Enable Banking: incoming transfer between own accounts is imported with source and destination switched) reported by @roedesh
 
 ### Added
 

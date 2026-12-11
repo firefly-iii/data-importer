@@ -149,24 +149,24 @@ final class GenerateTransactions
         // run the Accounts task.
         // Disabled this for #13327. Maybe it fixes #13180 but it causes other issues instead.
         // Plus, ApiSubmitter already has a check for invalid combinations that is not triggered for #13180.
-//        Log::debug('Will now run abstract tasks');
-//        $tasks                    = [Accounts::class];
-//
-//        /** @var string $task */
-//        foreach ($tasks as $task) {
-//            Log::debug(sprintf('Now running task %s', $task));
-//
-//            /** @var AbstractTask $object */
-//            $object = app($task);
-//            if ($object->requiresDefaultAccount()) {
-//                $object->setAccount($this->defaultAccount);
-//            }
-//            if ($object->requiresTransactionCurrency()) {
-//                $object->setTransactionCurrency($this->primaryCurrency);
-//            }
-//
-//            $return = $object->process($return);
-//        }
+        //        Log::debug('Will now run abstract tasks');
+        //        $tasks                    = [Accounts::class];
+        //
+        //        /** @var string $task */
+        //        foreach ($tasks as $task) {
+        //            Log::debug(sprintf('Now running task %s', $task));
+        //
+        //            /** @var AbstractTask $object */
+        //            $object = app($task);
+        //            if ($object->requiresDefaultAccount()) {
+        //                $object->setAccount($this->defaultAccount);
+        //            }
+        //            if ($object->requiresTransactionCurrency()) {
+        //                $object->setTransactionCurrency($this->primaryCurrency);
+        //            }
+        //
+        //            $return = $object->process($return);
+        //        }
 
         // after everything has run, make sure all amounts are positive.
         foreach ($return['transactions'] as $index => $transaction) {
