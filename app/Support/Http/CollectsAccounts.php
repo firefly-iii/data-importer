@@ -95,11 +95,12 @@ trait CollectsAccounts
         foreach ($result as $entry) {
             Log::debug(sprintf('Processing account #%d ("%s") with type "%s"', $entry->id, $entry->name, $entry->type));
             $type          = $entry->type;
-            $iban          = (string) $entry->iban;
-            $accountNumber = sprintf('%s.', (string) $entry->accountNumber);
+            $iban          = $this->filterSpaces(trim((string) $entry->iban));
+            $accountNumber = trim(sprintf('%s.', $entry->accountNumber));
 
             // For expense and revenue accounts, use account ID as key since they don't usually have IBANs
-            if (in_array($type, ['expense', 'revenue'], true)) {
+            // also collect accounts with no iban this way.
+            if (in_array($type, ['expense', 'revenue'], true) || '' === $iban) {
                 $key          = sprintf('id_%d', $entry->id);
                 Log::debug(sprintf('Collected %s account "%s" under key "%s"', $type, $entry->name, $key));
                 $return[$key] = [
@@ -114,7 +115,6 @@ trait CollectsAccounts
             }
 
             // For asset/liability accounts, continue with IBAN-based logic
-            $iban          = $this->filterSpaces($iban);
             if ('.' !== $accountNumber) {
                 // account has an account number.
                 $accountNumber = $this->filterSpaces((string) $entry->number);
@@ -128,7 +128,10 @@ trait CollectsAccounts
                     'is_payment_processor' => $entry->isPaymentProcessor,
                 ];
             }
-
+            // if the iban is empty, don't bother with the next three things.
+            if('' === $iban) {
+                continue;
+            }
             // #10546 include expense and revenue accounts in the IBAN list, unless entry already exist.
             if (array_key_exists($iban, $return) && in_array($type, ['expense', 'revenue'], true)) {
                 Log::debug(sprintf('Refuse to let expense/revenue account IBAN "%s" overrule existing IBAN entry.', $iban));
