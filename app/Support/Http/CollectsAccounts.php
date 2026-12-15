@@ -129,7 +129,7 @@ trait CollectsAccounts
                 ];
             }
             // if the iban is empty, don't bother with the next three things.
-            if('' === $iban) {
+            if ('' === $iban) {
                 continue;
             }
             // #10546 include expense and revenue accounts in the IBAN list, unless entry already exist.
