@@ -1,5 +1,7 @@
 parameters:
   ergebnis:
+    noTernary:
+      enabled: false
     noExtends:
       enabled: false
     noParameterWithNullDefaultValue:
