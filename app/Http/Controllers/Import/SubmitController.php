@@ -39,7 +39,6 @@ use Illuminate\Support\Facades\Log;
  */
 final class SubmitController extends Controller
 {
-    protected const string DISK_NAME = 'jobs';
 
     private ImportJobRepository $repository;
 

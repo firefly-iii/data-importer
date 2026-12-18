@@ -43,7 +43,6 @@ use InvalidArgumentException;
  */
 final class MapController extends Controller
 {
-    protected const string DISK_NAME = 'jobs';
 
     private ImportJobRepository $repository;
 
