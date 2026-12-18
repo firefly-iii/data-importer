@@ -352,6 +352,10 @@ final class Transaction
         return new Carbon(config('app.timezone'));
     }
 
+    public function setDestinationIban(string $iban): void {
+        $this->creditorAccountIban = $iban;
+    }
+
     /**
      * Return IBAN of the destination account
      */
