@@ -43,7 +43,6 @@ use InvalidArgumentException;
  */
 final class MapController extends Controller
 {
-
     private ImportJobRepository $repository;
 
     /**
