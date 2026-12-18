@@ -411,10 +411,9 @@ final class GenerateTransactions
                 $accountType,
                 $name
             ));
-            $iban = null;
+            $iban                  = null;
             $entry->setDestinationIban('');
             $transaction[$ibanKey] = null;
-
         }
 
         // If the IBAN is not set in the transaction, or the IBAN is not in the array of asset accounts

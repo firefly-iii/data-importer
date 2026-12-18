@@ -39,7 +39,6 @@ use Illuminate\Support\Facades\Log;
  */
 final class SubmitController extends Controller
 {
-
     private ImportJobRepository $repository;
 
     /**
