@@ -129,12 +129,24 @@ final class ImportJobRepository
         if (!$disk->exists($file)) {
             throw new ImporterErrorException(sprintf('There is no import job with identifier "%s".', $identifier));
         }
-        $content = $disk->get($file);
+        $content = '';
+        // try it three times, in case of file locks. #13520
+        for($i = 0; $i < 3; $i++) {
+            if(0 !== $i) {
+                usleep(100000);
+            }
+            if('' === $content) {
+                try {
+                    $content = $disk->get($file);
+                    break;
+                } catch (Exception $e) {
+                    Log::warning(sprintf('Attempt #%d to read import job file "%s" failed: %s', $i + 1, $file, $e->getMessage()));
+                }
+            }
+        }
         if (null === $content || '' === $content) {
             throw new ImporterErrorException(sprintf('The file for import job "%s" is empty.', $identifier));
         }
-        // Log::debug(sprintf('Found import job with identifier "%s"', $identifier));
-
         return ImportJob::createFromJson($content);
     }
 
