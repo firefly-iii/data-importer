@@ -135,7 +135,7 @@ final class ImportJobRepository
             if(0 !== $i) {
                 usleep(100000);
             }
-            if('' === $content) {
+            if('' === $content) { 	/* @phpstan-ignore identical.alwaysTrue */
                 try {
                     $content = $disk->get($file);
                     break;

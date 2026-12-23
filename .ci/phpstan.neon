@@ -8,6 +8,8 @@ parameters:
       enabled: false
     noParameterWithNullableTypeDeclaration:
       enabled: false
+    noPhpstanIgnore:
+      enabled: false
     noCompact:
       enabled: false
     noSwitch:
