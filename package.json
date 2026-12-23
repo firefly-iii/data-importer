@@ -6,7 +6,8 @@
         "@eslint/js": "^10.0.1",
         "esbuild": "^0.28.1",
         "eslint": "^10.15.0",
-        "globals": "^17.12.0"
+        "globals": "^17.12.0",
+        "sass": "^1.109.0"
     },
     "dependencies": {
         "patch-package": "^8.0.1"
