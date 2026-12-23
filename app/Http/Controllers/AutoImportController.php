@@ -74,19 +74,19 @@ final class AutoImportController extends Controller
 
         $files        = $this->getFiles($directory);
         if (0 === count($files)) {
-            return response()->json(['error' => 'No files found.']);
+            throw new ImporterErrorException(sprintf('There are no files to be imported in "%s".', $argument));
         }
         Log::info(sprintf('[%s] Found %d (importable +) JSON file sets in %s', config('importer.version'), count($files), $directory));
 
         try {
-            $this->importFiles($directory, $files);
+            $returnCodes = $this->importFiles($directory, $files);
         } catch (ImporterErrorException $e) {
             Log::error(sprintf('[%s]: %s', config('importer.version'), $e->getMessage()));
 
             throw new ImporterErrorException(sprintf('Import exception (see the logs): %s', $e->getMessage()), 0, $e);
         }
 
-        return response()->json(['message' => 'Seems to have worked!']);
+        return response()->json(['result' => $returnCodes]);
     }
 
     public function info(mixed $string): void

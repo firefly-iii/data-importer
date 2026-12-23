@@ -44,4 +44,6 @@ enum ExitCode: int
     // it's a combination of SUCCESS and NOTHING_WAS_IMPORTED. For many users, this is a distinctive
     // case that's not worth of a GENERAL_ERROR exit code.
     case NOTHING_WAS_IMPORTED_AND_SUCCESS = 76;
+
+    case IMPORTER_EXCEPTION = 77;
 }

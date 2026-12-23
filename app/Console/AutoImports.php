@@ -183,7 +183,7 @@ trait AutoImports
                 } catch (ImporterErrorException $e) {
                     Log::error(sprintf('Could not complete import from file "%s".', $importableFile));
                     Log::error(sprintf('[%s]: %s', config('importer.version'), $e->getMessage()));
-                    $exitCodes[$importableFile] = 1;
+                    $exitCodes[$importableFile] = ExitCode::IMPORTER_EXCEPTION->value;
                 }
             }
         }
@@ -256,7 +256,7 @@ trait AutoImports
                 // report it.
                 event(new ImportedTransactions(basename($jsonFile), $jobMessages, $warnings, $errors, []));
 
-                return ExitCode::NO_REQUISITIONS_PRESENT->value;
+                return ExitCode::AGREEMENT_EXPIRED->value;
             }
 
             foreach ($messages->all() as $key => $message) {
