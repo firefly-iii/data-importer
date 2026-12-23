@@ -86,10 +86,11 @@ final class AutoImportController extends Controller
             throw new ImporterErrorException(sprintf('Import exception (see the logs): %s', $e->getMessage()), 0, $e);
         }
         // depending on the error codes, return 200 or something else.
-        $statusCode = 200;
-        foreach($returnCodes as $returnCode) {
-            if($returnCode !== 0 && $returnCode !== 76) {
+        $statusCode   = 200;
+        foreach ($returnCodes as $returnCode) {
+            if (0 !== $returnCode && 76 !== $returnCode) {
                 $statusCode = 409;
+
                 break;
             }
         }

@@ -131,13 +131,14 @@ final class ImportJobRepository
         }
         $content = '';
         // try it three times, in case of file locks. #13520
-        for($i = 0; $i < 3; $i++) {
-            if(0 !== $i) {
+        for ($i = 0; $i < 3; ++$i) {
+            if (0 !== $i) {
                 usleep(100000);
             }
-            if('' === $content) { 	/* @phpstan-ignore identical.alwaysTrue */
+            if ('' === $content) { // @phpstan-ignore identical.alwaysTrue
                 try {
                     $content = $disk->get($file);
+
                     break;
                 } catch (Exception $e) {
                     Log::warning(sprintf('Attempt #%d to read import job file "%s" failed: %s', $i + 1, $file, $e->getMessage()));
@@ -147,6 +148,7 @@ final class ImportJobRepository
         if (null === $content || '' === $content) {
             throw new ImporterErrorException(sprintf('The file for import job "%s" is empty.', $identifier));
         }
+
         return ImportJob::createFromJson($content);
     }
 
