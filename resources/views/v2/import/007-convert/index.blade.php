@@ -15,38 +15,37 @@
                 <div class="col-lg-10 offset-lg-1">
                     <div class="card">
                         <div class="card-header">
-                            Data conversion
+                            {!! __('ui.data_conversion_44fadf') !!}
                         </div>
                         <!-- show start of process button -->
                         <div x-show="showStartButton()" class="card-body">
                             <p>
-                                The first step in the import process is a <strong>conversion</strong>.
-                                <span x-show="'file' === flow">The CSV file you uploaded</span>
-                                <span x-show="'file' !== flow">The downloaded transactions </span>
-                                will be converted to Firefly III compatible transactions. Please press <strong>Start
-                                    job</strong> to start.
+                                {!! __('ui.the_first_step_in_the_import_process_is_a_e232f4') !!} <strong>{!! __('ui.conversion_8a496e') !!}</strong>.
+                                <span x-show="'file' === flow">{!! __('ui.the_csv_file_you_uploaded_5f6365') !!}</span>
+                                <span x-show="'file' !== flow">{!! __('ui.the_downloaded_transactions_ee98bb') !!}</span>
+                                {!! __('ui.will_be_converted_to_firefly_iii_compatible_transa_290514') !!} <strong>{!! __('ui.start_a6122a') !!}
+                                    job</strong> {!! __('ui.to_start_e3021d') !!}
                             </p>
                             <p>
                                 <button class="btn btn-success float-end text-white" type="button"
-                                        @click="startJobButton">Start job
+                                        @click="startJobButton">{!! __('ui.start_job_fec8cf') !!}
                                     &rarr;
                                 </button>
                             </p>
                         </div>
                         <div x-show="showWaitingButton()" class="card-body">
-                            <p><span class="fas fa-cog fa-spin"></span> Please wait for the job to start..</p>
+                            <p><span class="fas fa-cog fa-spin"></span> {!! __('ui.please_wait_for_the_job_to_start_5ea0e7') !!}</p>
                         </div>
                         <div x-show="showTooManyChecks()" class="card-body">
                             <p>
                                 <em class="fa-solid fa-face-dizzy"></em>
-                                The data importer has been polling for more than <span x-text="checkCount"></span>
-                                seconds. It has stopped, to prevent eternal loops.</p>
+                                {!! __('ui.the_data_importer_has_been_polling_for_more_than_3acb3f') !!} <span x-text="checkCount"></span>
+                                {!! __('ui.seconds_it_has_stopped_to_prevent_eternal_loops_c83439') !!}</p>
                         </div>
                         <div x-show="showPostError()" class="card-body">
                             <p class="text-danger">
-                                The conversion could not be started, or failed due to an error. Please check the log
-                                files.
-                                Sorry about this :(
+                                {!! __('ui.the_conversion_could_not_be_started_or_failed_due__4a2743') !!}
+                                {!! __('ui.sorry_about_this_f02bca') !!}
                             </p>
                             <p x-show="'' !== post.result" x-text="post.result"></p>
                             <x-conversion-messages/>
@@ -54,8 +53,8 @@
 
                         <div x-show="showWhenRunning()" class="card-body">
                             <p>
-                                <span class="fas fa-cog fa-spin"></span> The conversion is running, please wait.
-                                Messages may appear below the progress bar.
+                                <span class="fas fa-cog fa-spin"></span> {!! __('ui.the_conversion_is_running_please_wait_59e676') !!}
+                                {!! __('ui.messages_may_appear_below_the_progress_bar_c65d89') !!}
                             </p>
                             <div class="progress">
                                 <div aria-valuemax="100" aria-valuemin="0"
@@ -66,16 +65,14 @@
                         </div>
                         <div x-show="showWhenDone()" class="card-body">
                             <p>
-                                <span class="fas fa-sync fa-spin"></span> The conversion routine has finished 🎉. Please
-                                wait to be redirected!
+                                <span class="fas fa-sync fa-spin"></span> {!! __('ui.the_conversion_routine_has_finished_please_wait_to_424ef0') !!}
                             </p>
                             <x-conversion-messages/>
                         </div>
                         <div x-show="showIfError()" class="card-body">
                             <p class="text-danger">
-                                The conversion could not be started, or failed due to an error. Please check the log
-                                files.
-                                Sorry about this :(
+                                {!! __('ui.the_conversion_could_not_be_started_or_failed_due__4a2743') !!}
+                                {!! __('ui.sorry_about_this_f02bca') !!}
                             </p>
                             <x-conversion-messages/>
                         </div>
@@ -90,11 +87,11 @@
                 <div class="col-lg-10 offset-lg-1">
                     <div class="card border-warning">
                         <div class="card-header">
-                            <h5 class="mb-0"><span class="fas fa-plus-circle"></span> New accounts to create</h5>
+                            <h5 class="mb-0"><span class="fas fa-plus-circle"></span> {!! __('ui.new_accounts_to_create_8093c0') !!}</h5>
                         </div>
                         <div class="card-body">
                             <p class="text-muted">
-                                The following accounts will be created in Firefly III before importing transactions. You
+                                {!! __('ui.the_following_accounts_will_be_created_in_firefly__256e2f') !!}
                                 can customize their settings below or proceed with the default values.
                             </p>
 
@@ -104,42 +101,40 @@
                                         <div class="row">
                                             <div class="col-md-6">
                                                 <h6 class="card-title">{{ $accountData['name'] ?? 'New account' }}</h6>
-                                                <small class="text-muted">Account: {{ $accountId }}</small>
+                                                <small class="text-muted">{!! __('ui.account_b94df8') !!} {{ $accountId }}</small>
                                             </div>
                                             <div class="col-md-6">
                                                 <form class="new-account-form" data-account-id="{{ $accountId }}">
                                                     <input type="hidden" name="liability_type" value="{{ $accountData['liability_type'] ?? '' }}">
                                                     <input type="hidden" name="liability_direction" value="{{ $accountData['liability_direction'] ?? '' }}">
                                                     <div class="form-group mb-2">
-                                                        <label class="form-label">Account name:</label>
+                                                        <label class="form-label">{!! __('ui.account_name_a8f695') !!}</label>
                                                         <input type="text" class="form-control form-control-sm"
                                                                name="account_name"
                                                                value="{{ $accountData['name'] ?? '' }}" required>
                                                     </div>
 
                                                     <div class="form-group mb-2">
-                                                        <label class="form-label">Account type:</label>
+                                                        <label class="form-label">{!! __('ui.account_type_59aaf2') !!}</label>
                                                         <select class="form-control form-control-sm" name="account_type"
                                                                 required>
-                                                            <option value="asset" @if($accountData['type'] === 'asset') selected @endif>Asset account</option>
-                                                            <option value="liabilities" @if($accountData['type'] === 'liabilities') selected @endif>Liability account</option>
+                                                            <option value="asset" @if($accountData['type'] === 'asset') selected @endif>{!! __('ui.asset_account_6ee25d') !!}</option>
+                                                            <option value="liabilities" @if($accountData['type'] === 'liabilities') selected @endif>{!! __('ui.liability_account_eb0c32') !!}</option>
                                                         </select>
-                                                        <small class="form-text text-muted">Smart default: asset account
-                                                            (recommended for most accounts)</small>
+                                                        <small class="form-text text-muted">{!! __('ui.smart_default_asset_account_recommended_for_most_a_98de3e') !!}</small>
                                                     </div>
 
                                                     <div class="form-group mb-2">
-                                                        <label class="form-label">Currency:</label>
+                                                        <label class="form-label">{!! __('ui.currency_77295c') !!}</label>
                                                         <input type="text" class="form-control form-control-sm"
                                                                name="account_currency"
                                                                value="{{ $accountData['currency'] ?? 'EUR' }}"
                                                                maxlength="12" required>
-                                                        <small class="form-text text-muted">3-letter currency
-                                                            code</small>
+                                                        <small class="form-text text-muted">{!! __('ui.3_letter_currency_code_095ac1') !!}</small>
                                                     </div>
 
                                                     <div class="form-group mb-2">
-                                                        <label class="form-label">Opening balance (optional):</label>
+                                                        <label class="form-label">{!! __('ui.opening_balance_optional_446db5') !!}</label>
                                                         <input type="number" step="0.01"
                                                                class="form-control form-control-sm"
                                                                name="opening_balance" placeholder="0.00">
@@ -154,8 +149,8 @@
                             <div class="alert alert-info">
                                 <small>
                                     <span class="fas fa-info-circle"></span>
-                                    These accounts will be created automatically when you start the conversion process.
-                                    You can modify the details above or proceed with the defaults.
+                                    {!! __('ui.these_accounts_will_be_created_automatically_when__51be2b') !!}
+                                    {!! __('ui.you_can_modify_the_details_above_or_proceed_with_t_0f21ce') !!}
                                 </small>
                             </div>
                         </div>
@@ -172,16 +167,16 @@
                         <div class="btn-group btn-group-sm">
                             <a href="{{ $jobBackUrl }}" class="btn btn-secondary"><span
                                         class="fas fa-arrow-left"></span>
-                                Go back to the previous step</a>
+                                {!! __('ui.go_back_to_the_previous_step_3df124') !!}</a>
                             <a class="btn btn-danger text-white btn-sm" href="{{ route('flush') }}"
                                data-bs-toggle="tooltip"
-                               data-bs-placement="top" title="If the conversion seems stuck, you can reset it."><span
-                                        class="fas fa-redo-alt"></span> Start over</a>
+                               data-bs-placement="top" title="{!! __('ui.if_the_conversion_seems_stuck_you_can_reset_it_826db2') !!}"><span
+                                        class="fas fa-redo-alt"></span> {!! __('ui.start_over_129b76') !!}</a>
                             <a class="btn btn-info text-white btn-sm"
                                href="{{ route('configure-import.download', [$identifier]) }}"
                                data-bs-toggle="tooltip" data-bs-placement="top"
-                               title="You can download a configuration file of your import, so you can make a quick start the next time you import.">
-                                <span class="fas fa-download"></span> Download configuration file
+                               title="{!! __('ui.you_can_download_a_configuration_file_of_your_impo_3202fa') !!}">
+                                <span class="fas fa-download"></span> {!! __('ui.download_configuration_file_1f0c3a') !!}
                             </a>
                         </div>
                     </div>

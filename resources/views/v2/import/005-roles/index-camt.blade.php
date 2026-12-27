@@ -28,10 +28,10 @@
                 <div class="col-lg-10 offset-lg-1">
                     <div class="card">
                         <div class="card-header">
-                            Errors :(
+                            {!! __('ui.errors_851ff1') !!}
                         </div>
                         <div class="card-body">
-                            <p class="text-danger">Some error(s) occurred:</p>
+                            <p class="text-danger">{!! __('ui.some_error_s_occurred_8f2c39') !!}</p>
                             <ul>
                                 @foreach($errors->all() as $error)
                                     <li class="text-danger">{{ $error }}</li>
@@ -46,7 +46,7 @@
             <div class="col-lg-12">
                 <div class="card">
                     <div class="card-header">
-                        Role configuration
+                        {!! __('ui.role_configuration_cf62d0') !!}
                     </div>
                     <div class="card-body">
                         <form method="post" action="{{ route('configure-roles.post', [$identifier]) }}" accept-charset="UTF-8">
@@ -62,9 +62,9 @@
                                     <thead>
                                     <tr>
                                         <th style="width:30%;">Field</th>
-                                        <th style="width:30%;">Example data</th>
+                                        <th style="width:30%;">{!! __('ui.example_data_c13b2b') !!}</th>
                                         <th>Firefly III role</th>
-                                        <th style="width:10%">Map data?</th>
+                                        <th style="width:10%">{!! __('ui.map_data_6b769c') !!}</th>
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -130,7 +130,7 @@
                                 </table>
                                 @endif
                             @endforeach
-                            <button type="submit" class="float-end btn btn-primary">Submit &rarr;</button>
+                            <button type="submit" class="float-end btn btn-primary">{!! __('ui.submit_rarr_145440') !!}</button>
                         </form>
                     </div>
                 </div>
@@ -142,9 +142,9 @@
                     <div class="card-body">
                         <div class="btn-group btn-group-sm">
                             <a href="{{ route('configure-import.index', [$identifier]) }}" class="btn btn-secondary"><span
-                                    class="fas fa-arrow-left"></span> Go back to configuration</a>
+                                    class="fas fa-arrow-left"></span> {!! __('ui.go_back_to_configuration_94a50a') !!}</a>
                             <a href="{{ route('flush') }}" class="btn btn-danger btn-sm"><span
-                                    class="fas fa-redo-alt"></span> Start over</a>
+                                    class="fas fa-redo-alt"></span> {!! __('ui.start_over_129b76') !!}</a>
                         </div>
                     </div>
                 </div>

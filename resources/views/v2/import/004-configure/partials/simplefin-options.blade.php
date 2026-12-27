@@ -7,7 +7,7 @@
             <div class="card-body">
                 <!-- Date Range Configuration -->
                 <div class="form-group row mb-3">
-                    <label for="date_range" class="col-sm-3 col-form-label">Date range:</label>
+                    <label for="date_range" class="col-sm-3 col-form-label">{!! __('ui.date_range_08ee10') !!}:</label>
                     <div class="col-sm-9">
                         <select name="date_range" id="date_range" class="form-control" onchange="toggleDateRangeInputs()">
                             <option value="all" @if($configuration->getDateRange() === 'all') selected @endif>All time</option>
@@ -36,7 +36,7 @@
 
                 <div id="specific_dates_inputs" style="display: {{ $configuration->getDateRange() === 'specific' ? 'block' : 'none' }};">
                     <div class="form-group row mb-3">
-                        <label for="date_not_before" class="col-sm-3 col-form-label">Start date:</label>
+                        <label for="date_not_before" class="col-sm-3 col-form-label">{!! __('ui.start_a6122a') !!} date:</label>
                         <div class="col-sm-9">
                             <input type="date" name="date_not_before" id="date_not_before" class="form-control" value="{{ $configuration->getDateNotBefore() ?? '' }}">
                         </div>
@@ -51,7 +51,7 @@
 
                 <!-- Pending Transactions Configuration -->
                 <div class="form-group row mb-3">
-                    <div class="col-sm-3">Pending transactions</div>
+                    <div class="col-sm-3">{!! __('ui.pending_transactions_335caa') !!}</div>
                     <div class="col-sm-9">
                         <div class="form-check">
                             <input class="form-check-input"
@@ -59,7 +59,7 @@
                                    type="checkbox" id="pending_transactions" name="pending_transactions" value="1"
                                    aria-describedby="pendingTransactionsHelp">
                             <label class="form-check-label" for="pending_transactions">
-                                Include pending transactions
+                                {!! __('ui.include_pending_transactions_f38052') !!}
                             </label>
                             <small id="pendingTransactionsHelp" class="form-text text-muted">
                                 <br>Select to include pending (unposted) transactions in addition to posted transactions.

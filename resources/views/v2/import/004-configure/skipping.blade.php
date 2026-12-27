@@ -13,7 +13,7 @@
                         {{ $subTitle }}
                     </div>
                     <div class="card-body">
-                        <p>Hi there!</p>
+                        <p>{!! __('ui.hi_there_396199') !!}</p>
                         <p>
                             According to your configuration file, you do not wish to re-configure this import job.
                             You will be redirected in five (5) seconds. You don't need to do anything.

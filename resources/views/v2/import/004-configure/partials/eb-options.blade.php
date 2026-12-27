@@ -15,7 +15,7 @@
                                    name="use_entire_opposing_address" value="1"
                                    aria-describedby="useEntireOpposingAddressHelp">
                             <label class="form-check-label" for="use_entire_opposing_address">
-                                Yes
+                                {!! __('ui.yes_93cba0') !!}
                             </label>
                             <small id="use_entire_opposing_address_help"
                                    class="form-text text-muted">

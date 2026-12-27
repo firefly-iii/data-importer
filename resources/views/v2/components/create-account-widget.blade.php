@@ -35,7 +35,7 @@
                                     class="btn btn-outline-secondary btn-sm d-none"
                                     id="cancel-name-btn-{{ $account['import_account']->id }}"
                                     onclick="toggleAccountNameEdit('{{ $account['import_account']->id }}', false)"
-                                    title="Cancel edit">
+                                    title="{!! __('ui.cancel_edit_8564f4') !!}">
                                 <i class="fas fa-times"></i>
                             </button>
                         </div>
@@ -74,7 +74,7 @@
             <div class="row mb-3" id="account-role-section-{{ $account['import_account']->id }}" style="@if($inferredType === 'asset') display: block; @else display: none; @endif">
                 <div class="col-12">
                     <div class="d-flex align-items-center">
-                        <label class="form-label mb-0 me-3" style="min-width: 60px;">Role:</label>
+                        <label class="form-label mb-0 me-3" style="min-width: 60px;">{!! __('ui.role_bbbabd') !!}:</label>
                         <select class="form-control"
                                 id="new-account-role-{{ $account['import_account']->id }}"
                                 name="new_accounts[{{  $account['import_account']->id }}][account_role]">
@@ -128,7 +128,7 @@
                 <div class="row mb-3">
                     <div class="col-12">
                         <div class="d-flex align-items-center">
-                            <label class="form-label mb-0 me-3" style="min-width: 60px;">Role:</label>
+                            <label class="form-label mb-0 me-3" style="min-width: 60px;">{!! __('ui.role_bbbabd') !!}:</label>
                             <select class="form-control"
                                     id="liability-type-{{ $account['import_account']->id }}"
                                     name="new_accounts[{{ $account['import_account']->id }}][liability_type]">
@@ -222,7 +222,7 @@
                                     class="btn btn-outline-secondary btn-sm d-none"
                                     id="cancel-balance-btn-{{ $account['import_account']->id }}"
                                     onclick="toggleBalanceCurrencyEdit('{{ $account['import_account']->id }}', false)"
-                                    title="Cancel edit">
+                                    title="{!! __('ui.cancel_edit_8564f4') !!}">
                                 <i class="fas fa-times"></i>
                             </button>
                         </div>
@@ -296,7 +296,7 @@
                     <div class="text-end">
                         <small id="widget-status-{{ $account['import_account']->id }}" class="text-muted">
                             <i class="fas fa-check-circle me-1"></i>
-                            Ready for import
+                            {!! __('ui.ready_for_import_871cb3') !!}
                         </small>
                     </div>
                 </div>

@@ -20,7 +20,7 @@
                             @else
                             Select your country and the bank you would like to import from.
                             If you would like some support, <a href="https://docs.firefly-iii.org/how-to/data-importer/import/gocardless/"
-                                                               target="_blank">check out the documentation for this
+                                                               target="_blank">{!! __('ui.check_out_the_documentation_acb557') !!} for this
                                 page.</a>
                             @endif
                         </p>
@@ -36,7 +36,7 @@
                         Errors
                     </div>
                     <div class="card-body">
-                        <p class="text-danger">Some error(s) occurred:</p>
+                        <p class="text-danger">{!! __('ui.some_error_s_occurred_8f2c39') !!}</p>
                         <ul>
                             @foreach($errors->all() as $error)
                             <li class="text-danger">{{ $error }}</li>
@@ -53,16 +53,16 @@
                 <div class="col-lg-10 offset-lg-1">
                     <div class="card">
                         <div class="card-header">
-                            Select country
+                            {!! __('ui.select_country_8b144f') !!}
                         </div>
                         <div class="card-body">
                             <div class="form-group row">
-                                <label for="country" class="col-sm-3 col-form-label">Country</label>
+                                <label for="country" class="col-sm-3 col-form-label">{!! __('ui.country_59716c') !!}</label>
                                 <div class="col-sm-9">
                                     <select class="form-control"
                                             name="country"
                                             x-model="selectedCountry">
-                                        <option label="(no selection)" value="XX">(no selection)</option>
+                                        <option label="{!! __('ui.no_selection_144508') !!}" value="XX">{!! __('ui.no_selection_144508') !!}</option>
                                         @if($flow === 'eb')
                                             @foreach($countries as $code => $name)
                                             <option label="{{ $name }}"
@@ -79,7 +79,7 @@
                                     </select>
 
                                     <small class="form-text text-muted">
-                                        Which country is your bank in?
+                                        {!! __('ui.which_country_is_your_bank_in_34fb83') !!}
                                     </small>
                                 </div>
                             </div>
@@ -102,7 +102,7 @@
                                     <div class="col-sm-9">
                                         <select class="form-control bank-selector" name="bank_{{ $selectedCountry }}"
                                                 x-model="selectedBank">
-                                            <option label="(no bank)" value="XX" data-days="90">(no bank)</option>
+                                            <option label="{!! __('ui.no_bank_434448') !!}" value="XX" data-days="90">{!! __('ui.no_bank_434448') !!}</option>
                                             @foreach($response->getBanks() as $bank)
                                             <option label="{{ $bank->name }}"
                                                     @if($bank->name === $configuration->getEnableBankingBank())selected="selected"@endif
@@ -132,7 +132,7 @@
                                     <div class="col-sm-9">
                                         <select class="form-control bank-selector" name="bank_{{ $country->code }}"
                                                 x-model="selectedBank">
-                                            <option label="(no bank)" value="XX" data-days="0">(no bank)</option>
+                                            <option label="{!! __('ui.no_bank_434448') !!}" value="XX" data-days="0">{!! __('ui.no_bank_434448') !!}</option>
                                             @foreach($country->banks as $bank)
                                             <option label="{{ $bank->name }}"
                                                     @if($bank->id === $configuration->getNordigenBank())selected="selected"@endif
@@ -144,7 +144,7 @@
                                 </div>
 
                                 <p class="mt-3 text-info bank-selected" style="display: none;">Imports from this bank
-                                    go no further back than <strong class="days">XX</strong> days.
+                                    go no further back than <strong class="days">XX</strong> {!! __('ui.days_44fdec') !!}.
                                 </p>
                             </div>
                         </div>
@@ -157,11 +157,11 @@
                 <div class="col-lg-10 offset-lg-1">
                     <div class="card">
                         <div class="card-header">
-                            Select a bank
+                            {!! __('ui.select_a_bank_67aca8') !!}
                         </div>
                         <div class="card-body">
                             <small class="form-text text-muted">
-                                (Please select a country first)
+                                {!! __('ui.please_select_a_country_first_cd68fd') !!}
                             </small>
                         </div>
                     </div>
@@ -172,26 +172,26 @@
                 <div class="col-lg-10 offset-lg-1">
                     <div class="card">
                         <div class="card-header">
-                            Number of days the connection is valid
+                            {!! __('ui.number_of_days_the_connection_is_valid_f4c1b5') !!}
                         </div>
                         <div class="card-body">
                             <div class="form-group row">
                                 <label for="days" class="col-sm-3 col-form-label">
-                                    Number of days the connection is valid
+                                    {!! __('ui.number_of_days_the_connection_is_valid_f4c1b5') !!}
                                 </label>
                                 <div class="col-sm-9">
                                     @if($flow === 'eb')
                                     <input name="days" id="days-input" class="form-control" step="1" min="1" type="number"
                                            value="90" readonly/>
                                     <small class="form-text text-muted">
-                                        Session validity is determined by the selected bank.
+                                        {!! __('ui.session_validity_is_determined_by_the_selected_ban_580ba8') !!}
                                     </small>
                                     @else
                                     <input name="days" id="days-input" class="form-control" step="1" min="1" type="number"
                                            value="{{ $configuration->getNordigenMaxDays() }}"/>
                                     <small class="form-text text-muted">
-                                        The connection to your bank can be recycled for this number of days. It will be stored
-                                        in the import configuration file. Keep in mind most banks don't support more than 90 days.
+                                        {!! __('ui.the_connection_to_your_bank_can_be_recycled_for_th_82296a') !!}
+                                        in the import configuration file. Keep in mind most banks don't support more than 90 {!! __('ui.days_44fdec') !!}.
                                     </small>
                                     @endif
                                 </div>
@@ -207,10 +207,10 @@
                     <div class="card">
 
                         <div class="card-header">
-                            Submit!
+                            {!! __('ui.submit_877f4e') !!}
                         </div>
                         <div class="card-body">
-                            <button type="submit" class="float-end btn btn-primary">Submit &rarr;</button>
+                            <button type="submit" class="float-end btn btn-primary">{!! __('ui.submit_rarr_145440') !!}</button>
                         </div>
                     </div>
                 </div>
@@ -223,13 +223,13 @@
                         <div class="btn-group btn-group-sm">
                             @if($flow === 'eb')
                             <a href="{{ route('authenticate-flow.index', ['eb']) }}" class="btn btn-secondary"><span
-                                    class="fas fa-arrow-left"></span> Go back to authentication</a>
+                                    class="fas fa-arrow-left"></span> {!! __('ui.go_back_to_authentication_70c492') !!}</a>
                             @else
                             <a href="{{ route('new-import.index', [$identifier]) }}" class="btn btn-secondary"><span
-                                    class="fas fa-arrow-left"></span> Go back to upload</a>
+                                    class="fas fa-arrow-left"></span> {!! __('ui.go_back_to_upload_70a0da') !!}</a>
                             @endif
                             <a href="{{ route('flush') }}" class="btn btn-danger text-white btn-sm"><span
-                                    class="fas fa-redo-alt"></span> Start over</a>
+                                    class="fas fa-redo-alt"></span> {!! __('ui.start_over_129b76') !!}</a>
                         </div>
                     </div>
                 </div>

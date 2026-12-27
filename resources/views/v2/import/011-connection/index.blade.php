@@ -23,7 +23,7 @@
                                 connections are visible.
                                 Please read
                                 <a href="https://docs.firefly-iii.org/"
-                                   target="_blank"> the documentation for this page</a> if you want to know more.
+                                   target="_blank"> {!! __('ui.the_documentation_c9f604') !!} for this page</a> if you want to know more.
                             </p>
                         </div>
                     </div>
@@ -42,7 +42,7 @@
                                     <th>&nbsp;</th>
                                     <th>Bank</th>
                                     <th>Last used</th>
-                                    <th>Status</th>
+                                    <th>{!! __('ui.status_ec53a8') !!}</th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -89,7 +89,7 @@
                                 </tr>
                                 </tbody>
                             </table>
-                            <button type="submit" class="btn btn-primary float-end">Submit &rarr;</button>
+                            <button type="submit" class="btn btn-primary float-end">{!! __('ui.submit_rarr_145440') !!}</button>
                         </div>
                     </div>
                 </div>
@@ -101,9 +101,9 @@
                         <div class="card-body">
                             <div class="btn-group btn-group-sm">
                                 <a href="{{ route('back.upload') }}" class="btn btn-secondary"><span
-                                        class="fas fa-arrow-left"></span> Go back to upload</a>
+                                        class="fas fa-arrow-left"></span> {!! __('ui.go_back_to_upload_70a0da') !!}</a>
                                 <a href="{{ route('flush') }}" class="btn btn-danger text-white btn-sm"><span
-                                        class="fas fa-redo-alt"></span> Start over</a>
+                                        class="fas fa-redo-alt"></span> {!! __('ui.start_over_129b76') !!}</a>
                             </div>
                         </div>
                     </div>

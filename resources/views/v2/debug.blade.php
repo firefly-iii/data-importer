@@ -1,14 +1,14 @@
 <html>
 <head>
-    <title>Firefly III Data Importer Debug</title>
+    <title>{!! __('ui.firefly_iii_data_importer_debug_2f3fa7') !!}</title>
 </head>
 <body>
 
 <p style="font-family:Arial, Arial, Helvetica, sans-serif;font-size:12pt;width:600px;">
-    Firefly III data importer debug page
+    {!! __('ui.firefly_iii_data_importer_debug_page_93b2e0') !!}
 </p>
 <p style="font-family:Arial, Arial, Helvetica, sans-serif;font-size:12pt;width:800px;">
-    Copy and paste the content of this textarea in your issue. <strong>Please do not add quotes or backticks, it breaks the table.</strong>
+    {!! __('ui.copy_and_paste_the_content_of_this_textarea_in_you_7401e7') !!} <strong>{!! __('ui.please_do_not_add_quotes_or_backticks_it_breaks_th_6970f0') !!}</strong>
 </p>
 <textarea rows="30" cols="100" name="debug_info" id="debug_info" style="font-family:Menlo, Monaco, Consolas, monospace;font-size:8pt;">
 Debug information generated at {{ $now }} for Firefly III Data Importer version **{{ config('importer.version') }}**.

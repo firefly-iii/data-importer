@@ -13,7 +13,7 @@
                         {{ $subTitle }}
                     </div>
                     <div class="card-body">
-                        <p>Hi there!</p>
+                        <p>{!! __('ui.hi_there_396199') !!}</p>
                         <p>
                             It looks like the connection to your bank as expired. It has been removed from your configuration, and this page will reload momentarily.
                         </p>
@@ -22,7 +22,7 @@
                         </p>
                         <noscript>
                             <p>
-                                <a href="{{$redirect }}">Please follow this link to continue</a>.
+                                <a href="{{$redirect }}">{!! __('ui.please_follow_this_link_to_continue_3f8cbf') !!}</a>.
                             </p>
                         </noscript>
                     </div>

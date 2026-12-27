@@ -13,7 +13,7 @@
                         {{ $subTitle }}
                     </div>
                     <div class="card-body">
-                        <p>In order to import using {{ config('importer.providers.' . $flow . '.title') }} you must enter the authentication data you received from this provider. You can read how to get the necessary codes in the <a target="_blank" href="https://docs.firefly-iii.org/how-to/data-importer/import/third-party-providers/">documentation</a></p>
+                        <p>In order to import using {{ config('importer.providers.' . $flow . '.title') }} you must enter the authentication data you received from this provider. You can read how to get the necessary codes in the <a target="_blank" href="https://docs.firefly-iii.org/how-to/data-importer/import/third-party-providers/">{!! __('ui.documentation_558762') !!}</a></p>
 
                         @if('eb' === $flow)
                             <p>
@@ -34,7 +34,7 @@
             <div class="col-lg-10 offset-lg-1">
                 <div class="card">
                     <div class="card-header">
-                        Form
+                        {!! __('ui.form_d359c6') !!}
                     </div>
                     <div class="card-body">
                         @if('' !== ($error ?? ''))
@@ -69,7 +69,7 @@
                                 </div>
 
                             @endforeach
-                            <button type="submit" class="float-end btn btn-primary">Authenticate &rarr;</button>
+                            <button type="submit" class="float-end btn btn-primary">{!! __('ui.authenticate_ea80ac') !!} &rarr;</button>
                         </form>
                     </div>
                 </div>
@@ -81,9 +81,9 @@
                     <div class="card-body">
                         <div class="btn-group btn-group-sm">
                             <a href="{{ route('index') }}" class="btn btn-secondary"><span
-                                    class="fas fa-arrow-left"></span> Go back to index</a>
+                                    class="fas fa-arrow-left"></span> {!! __('ui.go_back_to_index_ac09ce') !!}</a>
                             <a href="{{ route('flush') }}" class="btn btn-danger text-white btn-sm"><span
-                                    class="fas fa-redo-alt"></span> Start over</a>
+                                    class="fas fa-redo-alt"></span> {!! __('ui.start_over_129b76') !!}</a>
                         </div>
                     </div>
                 </div>

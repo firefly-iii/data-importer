@@ -13,7 +13,7 @@
                         {{ $subTitle }}
                     </div>
                     <div class="card-body">
-                        <p>Hi there!</p>
+                        <p>{!! __('ui.hi_there_396199') !!}</p>
                         <p>
                             Your configuration file needs some parsing. Please wait and do not refresh this page. It will disappear as soon as
                             you have read it.

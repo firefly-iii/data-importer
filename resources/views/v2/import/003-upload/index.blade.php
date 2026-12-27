@@ -15,26 +15,25 @@
                     <div class="card-body">
                         @if('file' === $flow)
                             <p>
-                                The first step of your data import is that you upload your data file.
+                                {!! __('ui.the_first_step_of_your_data_import_is_that_you_upl_cb8ef9') !!}
                             </p>
                         @endif
                         @if('file' !== $flow)
                             <p>
-                            The first (optional) step of your data import is that you upload a configuration file
-                            from a previous run. If this is the first time ever you import data, this is obviously not possible and
+                            {!! __('ui.the_first_optional_step_of_your_data_import_is_tha_542323') !!}
+                            {!! __('ui.from_a_previous_run_if_this_is_the_first_time_ever_25631e') !!}
                             you can skip this step. In a next step, you will be offered a configuration file that you can use here to make it easier for yourself.
                             </p>
                         @endif
                         <p>
-                            Use the form elements below to upload your data.
-                            If you need support, <a target="_blank"
-                                                    href="https://docs.firefly-iii.org/how-to/">check
-                                out the documentation</a>.
+                            {!! __('ui.use_the_form_elements_below_to_upload_your_data_432578') !!}
+                            {!! __('ui.if_you_need_support_aca19b') !!} <a target="_blank"
+                                                    href="https://docs.firefly-iii.org/how-to/">{!! __('ui.check_out_the_documentation_ea9d84') !!}</a>.
                         </p>
                         <p>
                             A configuration file is entirely <strong>optional</strong>. You can use it to pre-configure
                             the import options. In a later stage you may even use it for automation.
-                            It will be generated for you by the data importer so you can download it.
+                            {!! __('ui.it_will_be_generated_for_you_by_the_data_importer__aa8118') !!}
                         </p>
                         @if('simplefin' === $flow)
                         <p>
@@ -54,7 +53,7 @@
             <div class="col-lg-10 offset-lg-1">
                 <div class="card">
                     <div class="card-header">
-                        Form
+                        {!! __('ui.form_d359c6') !!}
                     </div>
                     <div class="card-body">
                         <form method="post" action="{{ route('new-import.post', [$flow]) }}" accept-charset="UTF-8" id="store"
@@ -79,7 +78,7 @@
 
                             <div class="row">
                                 <div class="col-lg-12">
-                                    <button type="submit" class="float-end btn btn-primary">Next &rarr;</button>
+                                    <button type="submit" class="float-end btn btn-primary">{!! __('ui.next_rarr_d00582') !!}</button>
                                 </div>
                             </div>
                         </form>
@@ -88,9 +87,9 @@
                 <div class="card mt-3">
                     <div class="card-body">
                         <div class="btn-group btn-group-sm">
-                            <a href="{{ route('index') }}" class="btn btn-secondary"><span class="fas fa-arrow-left"></span> Go back to the index</a>
+                            <a href="{{ route('index') }}" class="btn btn-secondary"><span class="fas fa-arrow-left"></span> {!! __('ui.go_back_to_the_index_c0775a') !!}</a>
                             <a href="{{ route('flush') }}" class="btn btn-danger text-white"><span class="fas fa-redo-alt"></span>
-                                Start over entirely</a>
+                                {!! __('ui.start_over_entirely_c74cee') !!}</a>
                         </div>
                     </div>
                 </div>

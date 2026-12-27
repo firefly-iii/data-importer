@@ -3,11 +3,11 @@
         <div class="col-lg-10 offset-lg-1">
             <div class="card">
                 <div class="card-header">
-                    Error :(
+                    {!! __('ui.error_c854b5') !!}
                 </div>
                 <div class="card-body">
-                    <p>It looks like you have no Firefly III asset accounts yet. The importer will not create these for you. You must create them yourself.</p>
-                    <p>Please go to your Firefly III installation and create them, then refresh this page.</p>
+                    <p>{!! __('ui.it_looks_like_you_have_no_firefly_iii_asset_accoun_767090') !!}</p>
+                    <p>{!! __('ui.please_go_to_your_firefly_iii_installation_and_cre_269089') !!}</p>
                 </div>
             </div>
         </div>

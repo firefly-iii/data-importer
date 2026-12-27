@@ -66,7 +66,7 @@
 <body>
 @if(config('importer.is_external'))
     <div class="alert alert-warning" role="alert">
-        This Firefly III Data Importer installation is <strong>publicly accessible</strong>. Please read <a
+        {!! __('ui.this_firefly_iii_data_importer_installation_is_89a10a') !!} <strong>publicly accessible</strong>. Please read <a
             href="https://docs.firefly-iii.org/references/data-importer/public/" class="alert-link" target="_blank">the
             considerations</a> (link opens in a new window or tab).
     </div>

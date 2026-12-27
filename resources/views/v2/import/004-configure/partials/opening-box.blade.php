@@ -9,19 +9,18 @@
                     <p>
                         @if('camt' === $configuration->getContentType())
                             Even though camt.{{ $camtType }} is a defined standard, you might want to customize. Some of the most important settings are below.
-                            They apply to all records in the uploaded files. If you would like some support,
-                            you won't find anything at <a
+                            {!! __('ui.they_apply_to_all_records_in_the_uploaded_files_if_eb783d') !!}
+                            {!! __('ui.you_won_t_find_anything_at_3f52c1') !!} <a
                                 href="https://docs.firefly-iii.org/how-to/data-importer/import/csv/"
                                 target="_blank">
                                 this page.</a> right now.
                         @endif
                         @if('csv' === $configuration->getContentType())
-                            Importable files come in many shapes and forms. Some of the most important
-                            settings are below.
-                            They apply to all lines in the file. If you would like some support, <a
+                            {!! __('ui.importable_files_come_in_many_shapes_and_forms_som_3ffdab') !!}
+                            {!! __('ui.they_apply_to_all_lines_in_the_file_if_you_would_l_00e16d') !!} <a
                                 href="https://docs.firefly-iii.org/how-to/data-importer/import/csv/"
                                 target="_blank">
-                                check out the documentation for this page.</a>
+                                {!! __('ui.check_out_the_documentation_for_this_page_1e7af6') !!}</a>
                         @endif
                     </p>
                 @endif
@@ -40,7 +39,7 @@
                         import can be configured and fine-tuned.
                         <a href="https://docs.firefly-iii.org/how-to/data-importer/import/gocardless/"
                            target="_blank">Check
-                            out the documentation for this page.</a>
+                            out {!! __('ui.the_documentation_c9f604') !!} for this page.</a>
                     </p>
                 @endif
                 @if('simplefin' === $flow)

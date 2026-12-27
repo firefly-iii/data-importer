@@ -13,14 +13,14 @@
                         {{ $subTitle }}
                     </div>
                     <div class="card-body">
-                        <p>Hi there!</p>
+                        <p>{!! __('ui.hi_there_396199') !!}</p>
                         <p>
                             There is no data in your import that can be mapped to Firefly III data, so the data importer will now redirect you
                             to the next import step. Please wait to be redirected.
                         </p>
                         <noscript>
                             <p>
-                                <a href="{{ $redirect }}">Please follow this link to continue</a>.
+                                <a href="{{ $redirect }}">{!! __('ui.please_follow_this_link_to_continue_3f8cbf') !!}</a>.
                             </p>
                         </noscript>
                     </div>

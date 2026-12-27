@@ -17,16 +17,16 @@
             <div class="col-lg-10 offset-lg-1">
                 <div class="card">
                     <div class="card-header">
-                        Authenticate with Firefly III
+                        {!! __('ui.authenticate_with_firefly_iii_602fcc') !!}
                     </div>
                     <div class="card-body">
                         <p class="card-text">
-                            Welcome! This tool will help you import data into Firefly III.
+                            Welcome! This tool will help you import data in{!! __('ui.to_firefly_iii_788238') !!}
                         </p>
                         <p>
                             This tool is sparsely documented, you can find all the details you need
                             in the <a href="https://docs.firefly-iii.org/" target="_blank">
-                                documentation</a>. Any links you see to the docs will open in a new window or tab.
+                                {!! __('ui.documentation_558762') !!}</a>. {!! __('ui.any_links_you_c7af03') !!} {!! __('ui.see_to_the_6a4b5c') !!} docs will open in a new {!! __('ui.window_or_tab_5b47df') !!}
                         </p>
                         <p class="card-text">
                             @if('' !== (string)$baseUrl)
@@ -93,7 +93,7 @@
                     <div class="card-body">
                         <p>
                             <a class="btn btn-danger text-white btn-sm" href="{{ route('flush') }}" data-bs-toggle="tooltip"
-                               data-bs-placement="top" title="This button resets your progress">Start over</a>
+                               data-bs-placement="top" title="{!! __('ui.this_button_resets_your_progress_f21614') !!}">{!! __('ui.start_over_129b76') !!}</a>
                         </p>
                     </div>
                 </div>

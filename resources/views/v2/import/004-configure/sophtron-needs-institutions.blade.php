@@ -13,7 +13,7 @@
                         {{ $subTitle }}
                     </div>
                     <div class="card-body">
-                        <p>Hi there!</p>
+                        <p>{!! __('ui.hi_there_396199') !!}</p>
                         <p>
                             It looks like you have not yet connected any institutions to your Sophtron account.
                             Without them, the importer cannot continue.

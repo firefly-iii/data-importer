@@ -14,7 +14,7 @@
                             <tr>
                                 <th style="width:45%">{{ config('importer.providers.' . $flow . '.title') }} Account</th>
                                 <th style="width:10%"></th>
-                                <th style="width:45%">Firefly III Account</th>
+                                <th style="width:45%">{!! __('ui.firefly_iii_account_cbbb6b') !!}</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -26,7 +26,7 @@
                     </div>
                 @else
                     <div class="alert alert-warning">
-                        <strong>No {{ config('importer.providers.' . $flow . '.title') }} accounts found.</strong> Please ensure your settings are valid and try again. If your current session has expired, you may have reauthenticate again.
+                        <strong>No {{ config('importer.providers.' . $flow . '.title') }} accounts found.</strong> Please ensure your settings are valid and try again. If your current session has expired, you may have re{!! __('ui.authenticate_4dcaf5') !!} again.
                     </div>
                 @endif
             </div>

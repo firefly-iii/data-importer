@@ -54,7 +54,7 @@
             <div class="col-12">
                 <div class="text-end">
                     <small id="existing-account-status-{{ $account['import_account']->id }}" class="text-success">
-                        <i class="fas fa-check-circle me-1"></i>Ready for import
+                        <i class="fas fa-check-circle me-1"></i>{!! __('ui.ready_for_import_871cb3') !!}
                     </small>
                 </div>
             </div>

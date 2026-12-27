@@ -17,10 +17,10 @@
                 <div class="col-lg-10 offset-lg-1">
                     <div class="card">
                         <div class="card-header">
-                            Errors :(
+                            {!! __('ui.errors_851ff1') !!}
                         </div>
                         <div class="card-body">
-                            <p class="text-danger">Some error(s) occurred:</p>
+                            <p class="text-danger">{!! __('ui.some_error_s_occurred_8f2c39') !!}</p>
                             <ul>
                                 @foreach($errors->all() as $error)
                                     <li class="text-danger">{{ $error }}</li>
@@ -122,12 +122,12 @@
                     <div class="col-lg-10 offset-lg-1">
                         <div class="card">
                             <div class="card-header">
-                                Submit!
+                                {!! __('ui.submit_877f4e') !!}
                             </div>
                             <div class="card-body">
                                 <div class="row">
                                     <div class="col-lg-12">
-                                        <button type="submit" class="float-end btn btn-primary">Submit &rarr;</button>
+                                        <button type="submit" class="float-end btn btn-primary">{!! __('ui.submit_rarr_145440') !!}</button>
                                     </div>
                                 </div>
                             </div>
@@ -142,7 +142,7 @@
                     <div class="card-body">
                         <div class="btn-group btn-group-sm">
                             <a href="{{ route('flush') }}" class="btn text-white btn-danger btn-sm"><span
-                                    class="fas fa-redo-alt"></span> Start over</a>
+                                    class="fas fa-redo-alt"></span> {!! __('ui.start_over_129b76') !!}</a>
                         </div>
                     </div>
                 </div>

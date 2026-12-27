@@ -14,7 +14,7 @@
                             <tr>
                                 <th style="width:45%">SimpleFIN Account</th>
                                 <th style="width:10%"></th>
-                                <th style="width:45%">Firefly III Account</th>
+                                <th style="width:45%">{!! __('ui.firefly_iii_account_cbbb6b') !!}</th>
                             </tr>
                             </thead>
                             <tbody>
